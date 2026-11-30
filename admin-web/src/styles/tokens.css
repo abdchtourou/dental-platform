@@ -1,0 +1,141 @@
+/*
+ * Design tokens from Figma (page «🖥 الأدمن · Admin», section 215:3812). See docs/design_tokens.md.
+ * This file is the ONLY place a color literal may appear (enforced by src/styles/__tests__/
+ * no-hardcoded-colors.spec.ts). The dark set below redefines the same names; public/theme-init.js sets
+ * data-theme on <html> before the first paint (stored choice, else the system preference).
+ *
+ * F6 accessibility: a few light text colors are slightly darker than in Figma so that every text meets
+ * WCAG AA (4.5:1) on its surface; the Figma value is noted next to each (docs/design_questions.md #98).
+ */
+:root {
+  color-scheme: light;
+
+  /* surface */
+  --surface-paper: #fbfcfd;
+  --surface-white: #ffffff;
+  --surface-brand: #315778;
+  --surface-mist: #e8f2f4;
+  --surface-mist-2: #f4f9f9;
+  --surface-deep: #0b2239;
+  --surface-disabled-ink: rgb(11 34 57 / 0.18);
+
+  /* brand */
+  --brand-primary: #315778;
+  --brand-secondary: #8cc0c7;
+  --brand-accent: #d44022; /* Figma #dd4728: white badge text 4.19 → 4.61 */
+  --brand-deep: #0b2239;
+
+  /* text */
+  --text-heading: #0b2239;
+  --text-primary: #0b2239;
+  --text-secondary: #4f6070;
+  --text-secondary-strong: #3c4a57;
+  --text-muted: #616d78; /* Figma #85919c: 3.2:1 on white → 5.3:1 */
+  --text-placeholder: #757575;
+  --text-brand: #315778;
+  --text-on-brand: #ffffff;
+  --text-on-accent: #ffffff;
+  --text-on-success: #ffffff;
+  --text-on-error: #ffffff;
+
+  /* icon */
+  --icon-brand: #315778;
+  --icon-on-brand: #ffffff;
+  --icon-secondary: #616d78;
+
+  /* line */
+  --line-soft: rgb(11 34 57 / 0.09);
+  --line-input: rgb(11 34 57 / 0.18);
+  --line-control: #767676;
+
+  /* functional */
+  --success: #34775c; /* Figma #3e8e6e: 3.5:1 on its surface → 4.65:1 */
+  --success-surface: #e7f2ed;
+  --warning-strong: #8e6518; /* Figma #a8781c: 3.6:1 → 4.7:1 */
+  --warning-surface: #fbf3e3;
+  --error: #b34740; /* Figma #c0564f: 3.9:1 → 4.7:1 */
+  --error-surface: #faebea;
+  --neutral-surface: #eef1f4;
+
+  /* overlay and effects */
+  --overlay-backdrop: rgb(11 34 57 / 0.5);
+  --shadow-subtle-color: rgb(11 34 57 / 0.05);
+  --shadow-soft-color: rgb(11 34 57 / 0.06);
+  --shadow-strong-color: rgb(11 34 57 / 0.22);
+
+  --shadow-card: 0 1px 1.5px var(--shadow-soft-color);
+  --shadow-table: 0 1px 3px var(--shadow-soft-color);
+  --shadow-dialog: 0 2px 4px var(--shadow-subtle-color), 0 24px 64px var(--shadow-strong-color);
+
+  /* focus ring: the PRD's --secondary #8cc0c7 is 2:1 on white; this teal reaches 3.1:1 on every light
+     surface (WCAG non-text contrast). The dark theme uses the PRD color (8:1). */
+  --focus-ring: #4c929c;
+
+  /* F6: logo ink (the PNG is used as a mask), text selection, inputs autofilled by the browser */
+  --logo-ink: #315778;
+  --selection-bg: #cfe4ea;
+  --selection-fg: #0b2239;
+
+  /* A printed card stays paper-white with black ink in both themes (CardPreview) */
+  --print-paper: #ffffff;
+  --print-ink: #0b2239;
+}
+
+/*
+ * Dark theme (F6). PRD section 7 values where the PRD gives one; the others are derived (same hues,
+ * AA contrast checked) and listed in docs/design_questions.md #99–#101.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --surface-paper: #0b1621; /* PRD */
+  --surface-white: #112030; /* PRD */
+  --surface-brand: #4979a1; /* PRD #4f82ad, darkened so white button text reaches 4.6:1 */
+  --surface-mist: #17304a;
+  --surface-mist-2: #142839;
+  --surface-deep: #050d15;
+  --surface-disabled-ink: rgb(230 237 243 / 0.2);
+
+  --brand-primary: #4f82ad; /* PRD */
+  --brand-secondary: #8cc0c7; /* PRD */
+  --brand-accent: #e8664a; /* PRD */
+  --brand-deep: #e6edf3;
+
+  --text-heading: #e6edf3; /* PRD */
+  --text-primary: #e6edf3; /* PRD */
+  --text-secondary: #a9b7c4;
+  --text-secondary-strong: #c4d0da;
+  --text-muted: #8d99a3;
+  --text-placeholder: #888888;
+  --text-brand: #739cbf; /* links and brand text: PRD #4f82ad is 3.6:1 on the surface */
+  --text-on-brand: #ffffff;
+  --text-on-accent: #0b1621;
+  --text-on-success: #0b1621;
+  --text-on-error: #0b1621;
+
+  --icon-brand: #739cbf;
+  --icon-on-brand: #ffffff;
+  --icon-secondary: #8d99a3;
+
+  --line-soft: rgb(230 237 243 / 0.1);
+  --line-input: rgb(230 237 243 / 0.22);
+  --line-control: #8d99a3;
+
+  --success: #5db48f; /* PRD */
+  --success-surface: #13302a;
+  --warning-strong: #dcac4c; /* PRD */
+  --warning-surface: #33290f;
+  --error: #e47f77; /* PRD */
+  --error-surface: #3a1c1c;
+  --neutral-surface: #1c2b3a;
+
+  --overlay-backdrop: rgb(0 0 0 / 0.6);
+  --shadow-subtle-color: rgb(0 0 0 / 0.25);
+  --shadow-soft-color: rgb(0 0 0 / 0.3);
+  --shadow-strong-color: rgb(0 0 0 / 0.55);
+
+  --focus-ring: #8cc0c7; /* PRD */
+  --logo-ink: #9dbcd8;
+  --selection-bg: #2b4d6b;
+  --selection-fg: #e6edf3;
+}

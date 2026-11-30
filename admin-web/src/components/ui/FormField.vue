@@ -1,0 +1,36 @@
+<script setup lang="ts">
+/**
+ * Label + control + hint + error (Figma frame 11: label 13 px Medium secondary, 6 px gap, hint 12 px
+ * muted). The error goes under the field in the error color (PRD section 7) and is linked to the control
+ * with aria-describedby; the slot receives `id`, `describedBy` and `invalid` to wire the control.
+ */
+import { computed, useId } from 'vue'
+
+const props = defineProps<{
+  label: string
+  hint?: string
+  error?: string | null
+  optional?: boolean
+}>()
+
+const id = useId()
+const hintId = `${id}-hint`
+const errorId = `${id}-error`
+const describedBy = computed(
+  () =>
+    [props.error ? errorId : null, props.hint ? hintId : null].filter(Boolean).join(' ') ||
+    undefined,
+)
+</script>
+
+<template>
+  <div class="flex flex-col gap-1.5">
+    <label :for="id" class="type-label text-secondary">
+      {{ label }}
+      <span v-if="optional" class="text-muted">{{ $t('common.optional') }}</span>
+    </label>
+    <slot :id="id" :described-by="describedBy" :invalid="!!error" />
+    <p v-if="hint" :id="hintId" class="type-meta text-muted">{{ hint }}</p>
+    <p v-if="error" :id="errorId" class="type-meta text-error" role="alert">{{ error }}</p>
+  </div>
+</template>

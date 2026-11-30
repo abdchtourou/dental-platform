@@ -1,0 +1,321 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/*
+ * Tailwind theme mapped onto the design tokens. The default palette is removed so that only token
+ * colors can be used (bg-brand, text-muted, border-soft …). Use logical utilities for anything
+ * directional (ms-/me-/ps-/pe-, start-/end-, text-start/end, border-s/e, rounded-s/e) so RTL works.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-paper: var(--surface-paper);
+  --color-surface: var(--surface-white);
+  --color-brand: var(--surface-brand);
+  --color-mist: var(--surface-mist);
+  --color-mist-2: var(--surface-mist-2);
+  --color-deep: var(--surface-deep);
+  --color-disabled-ink: var(--surface-disabled-ink);
+  --color-teal: var(--brand-secondary);
+  --color-accent: var(--brand-accent);
+  --color-heading: var(--text-heading);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-secondary-strong: var(--text-secondary-strong);
+  --color-muted: var(--text-muted);
+  --color-placeholder: var(--text-placeholder);
+  --color-brand-text: var(--text-brand);
+  --color-on-brand: var(--text-on-brand);
+  --color-on-accent: var(--text-on-accent);
+  --color-on-success: var(--text-on-success);
+  --color-on-error: var(--text-on-error);
+  --color-logo: var(--logo-ink);
+  --color-print-paper: var(--print-paper);
+  --color-print-ink: var(--print-ink);
+  --color-icon-muted: var(--icon-secondary);
+  --color-soft: var(--line-soft);
+  --color-input: var(--line-input);
+  --color-control: var(--line-control);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning-strong);
+  --color-warning-surface: var(--warning-surface);
+  --color-error: var(--error);
+  --color-error-surface: var(--error-surface);
+  --color-neutral: var(--neutral-surface);
+  --color-backdrop: var(--overlay-backdrop);
+
+  --font-sans: 'Tajawal', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --radius-*: initial;
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 999px;
+
+  --shadow-*: initial;
+  --shadow-card: var(--shadow-card);
+  --shadow-table: var(--shadow-table);
+  --shadow-dialog: var(--shadow-dialog);
+
+  /* PRD section 7 breakpoints: 520 (one column), 860 (sidebar becomes a top bar), 1100 (2 stat columns) */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 520px;
+  --breakpoint-md: 860px;
+  --breakpoint-lg: 1100px;
+}
+
+/* Figma text styles (docs/design_tokens.md). Line height = 1.55 × size unless the style says 100 %. */
+@utility type-page-title {
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 40.3px;
+}
+@utility type-metric-lg {
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 40.3px;
+}
+@utility type-metric {
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 31px;
+}
+@utility type-dialog-title {
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 26.35px;
+}
+@utility type-section-title {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 23.25px;
+}
+@utility type-notice-title {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 21.7px;
+}
+@utility type-body {
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 21.7px;
+}
+@utility type-button {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 21.7px;
+}
+@utility type-tab {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 21.7px;
+}
+@utility type-supporting {
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 20.15px;
+}
+@utility type-label {
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 20.15px;
+}
+@utility type-label-strong {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 20.15px;
+}
+@utility type-button-sm {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+}
+@utility type-meta {
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 18.6px;
+}
+@utility type-meta-compact {
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 17.825px;
+}
+@utility type-status {
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 18.6px;
+}
+@utility type-status-strong {
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 18.6px;
+}
+@utility type-th {
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.2;
+}
+@utility type-td {
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.3;
+}
+@utility type-nav-group {
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 17.05px;
+}
+@utility type-badge {
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 17.05px;
+}
+@utility type-counter {
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 17.05px;
+}
+@utility type-eyebrow {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 17.05px;
+  letter-spacing: 1.98px;
+}
+@utility type-mono-id {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.25px;
+}
+@utility type-mono-strong {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 19.375px;
+  letter-spacing: 0.25px;
+}
+@utility type-mono {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 19.375px;
+  letter-spacing: 0.25px;
+}
+@utility type-mono-field {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 21.7px;
+}
+@utility type-mono-meta {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 18.6px;
+}
+
+/* A focus ring that is visible on every surface (keyboard users only). */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer base {
+  html {
+    background: var(--surface-paper);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 21.7px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--text-placeholder);
+  }
+
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--selection-fg);
+  }
+
+  /* Browser autofill paints its own (light) background: keep the theme's surface and text. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--text-primary);
+    box-shadow: 0 0 0 1000px var(--surface-white) inset;
+    caret-color: var(--text-primary);
+  }
+}
+
+/*
+ * Touch targets (F6, WCAG 2.5.8 / PRD): below 860 px (top-bar layout, phones and tablets) every
+ * control is at least 40 × 40 px. Inline text links inside sentences are not affected (min-height does
+ * not apply to inline boxes). Checkboxes and radios keep their drawn size: their whole card/label is
+ * the target.
+ */
+@media (max-width: 859.98px) {
+  :where(
+    button,
+    a[href],
+    select,
+    input:not([type='checkbox'], [type='radio'], [type='hidden']),
+    [role='button'],
+    [role='tab'],
+    [role='combobox'],
+    [role='option']
+  ) {
+    min-height: 40px;
+  }
+  :where(button, a[href], [role='button'], [role='tab']):not(.sr-only) {
+    min-width: 40px;
+  }
+}
+
+/*
+ * The logo PNG is one flat color on transparency: it is used as a mask and painted with --logo-ink, so it
+ * stays readable on the dark surface without a second asset.
+ */
+.brand-logo {
+  background-color: var(--logo-ink);
+  mask: var(--logo-url) center / contain no-repeat;
+  -webkit-mask: var(--logo-url) center / contain no-repeat;
+}
+
+/* Theme switch without a flash of transitions (set for one frame by the theme store). */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
