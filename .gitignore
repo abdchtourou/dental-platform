@@ -1,0 +1,36 @@
+# Local credentials and generated state
+**/.env
+**/.env.*
+!**/.env.example
+**/vendor/
+**/node_modules/
+**/.dart_tool/
+**/.fvm/
+**/build/
+**/dist/
+**/dist-ssr/
+**/coverage/
+**/test-results/
+**/playwright-report/
+**/.idea/
+**/.DS_Store
+**/*.log
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.pem
+**/*.key
+**/*.p12
+**/*.p8
+**/*.jks
+**/*.keystore
+**/*.mobileprovision
+**/google-services.json
+**/GoogleService-Info.plist
+backend/storage/app/private/**
+backend/storage/app/public/**
+admin-web/docs/screenshots/**/private-*
+
+# Source screenshots are kept in the original local projects, outside GitHub.
+admin-web/docs/screenshots/**/*.png
+mobile/design/screens/student/*.png
