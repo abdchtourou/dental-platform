@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\Subscription;
 use App\Models\Task;
 use App\Models\TaskImage;
+use App\Services\Waitlist\WaitlistService;
 use App\Support\AppError;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  */
 class StudentCreditService
 {
+    public function __construct(protected WaitlistService $waitlist) {}
+
     public function list(Student $student): array
     {
         $subscriptions = $student->subscriptions()
@@ -40,6 +43,7 @@ class StudentCreditService
             ->get(['id', 'name', 'academic_year_id', 'description']);
 
         $picked = $this->heldCourseIds($student);
+        $waiting = $this->waitlist->waitingByTreatment($student->university);
 
         return ['data' => $courses->map(fn (Course $c) => [
             'id' => $c->id,
@@ -47,11 +51,9 @@ class StudentCreditService
             'academic_year' => $c->academic_year,
             'academic_year_label' => $c->academic_year_label,
             'description' => $c->description,
-            'templates' => $c->taskDefinitions->map(fn (CourseTaskDefinition $d) => [
-                'id' => $d->id,
-                'task_name' => $d->task_name,
-                'patients_per_task' => (int) $d->patients_per_task,
-            ])->values()->all(),
+            'templates' => $c->taskDefinitions->map(fn (CourseTaskDefinition $d) => $this->template($d, $waiting))->values()->all(),
+            // Each patient waits for one treatment, so the sum counts nobody twice.
+            'waiting_patients' => WaitlistService::shownCount($c->taskDefinitions->sum(fn ($d) => $waiting[$d->task_name] ?? 0)),
             'already_picked' => in_array($c->id, $picked, true),
         ])->values()->all()];
     }
@@ -126,23 +128,35 @@ class StudentCreditService
 
         $subscription->setAttribute('tasks_count', $subscription->tasks->count());
         $added = $subscription->tasks->pluck('definition_id')->all();
+        $waiting = $this->waitlist->waitingByTreatment($student->university);
 
         return $this->summary($subscription) + [
-            'tasks' => $subscription->tasks->map(fn (Task $t) => self::taskPayload($t))->values()->all(),
+            'tasks' => $subscription->tasks->map(fn (Task $t) => self::taskPayload($t, $waiting))->values()->all(),
             'available_templates' => $subscription->course
                 ? $subscription->course->taskDefinitions
                     ->reject(fn (CourseTaskDefinition $d) => in_array($d->id, $added))
-                    ->map(fn (CourseTaskDefinition $d) => [
-                        'id' => $d->id,
-                        'task_name' => $d->task_name,
-                        'patients_per_task' => (int) $d->patients_per_task,
-                    ])->values()->all()
+                    ->map(fn (CourseTaskDefinition $d) => $this->template($d, $waiting))->values()->all()
                 : [],
         ];
     }
 
-    /** Needs the seat counts (Task::scopeWithSeatCounts), definition and images loaded. */
-    public static function taskPayload(Task $task): array
+    /** `waiting_patients`: null = some, but fewer than config('waitlist.exact_count_from'). Never who they are. */
+    private function template(CourseTaskDefinition $d, array $waiting): array
+    {
+        return [
+            'id' => $d->id,
+            'task_name' => $d->task_name,
+            'patients_per_task' => (int) $d->patients_per_task,
+            'waiting_patients' => WaitlistService::shownCount($waiting[$d->task_name] ?? 0),
+        ];
+    }
+
+    /**
+     * Needs the seat counts (Task::scopeWithSeatCounts), definition and images loaded.
+     *
+     * @param  array<string,int>  $waiting  WaitlistService::waitingByTreatment()
+     */
+    public static function taskPayload(Task $task, array $waiting): array
     {
         $seatsInUse = (int) $task->seats_in_use;
 
@@ -157,6 +171,7 @@ class StudentCreditService
             'pending_count' => (int) $task->pending_count,
             'seats_remaining' => max(0, $task->required_patients - $seatsInUse),
             'status' => $task->status,
+            'waiting_patients' => WaitlistService::shownCount($waiting[$task->definition->task_name] ?? 0),
             'images' => $task->images->map(fn (TaskImage $i) => ['id' => $i->id, 'url' => $i->url()])->values()->all(),
             'created_at' => $task->created_at,
         ];

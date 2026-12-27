@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { fetchBookings } from '@/api/patient'
 
 const KEY = ['patient', 'bookings']
+export const WAITLIST_KEY = ['patient', 'waitlist']
 
 /** The patient's bookings and what they allow. While a student's answer is awaited they are asked again. */
 export function usePatientBookings() {
@@ -28,12 +29,12 @@ export function usePatientBookings() {
   return { query, items, active, limit, cancellationsLeft, blocked }
 }
 
-/** After a booking was made or cancelled: the list, and the seats of the tasks. */
+/** After a booking or a turn changed: both lists, and the seats of the tasks. */
 export function useRefreshPatientBookings() {
   const queryClient = useQueryClient()
   return () =>
     Promise.all(
-      [KEY, ['patient', 'doctors'], ['patient', 'doctor']].map((queryKey) =>
+      [KEY, WAITLIST_KEY, ['patient', 'doctors'], ['patient', 'doctor']].map((queryKey) =>
         queryClient.invalidateQueries({ queryKey }),
       ),
     )

@@ -5,6 +5,7 @@ use App\Models\Booking;
 use App\Models\IdempotencyKey;
 use App\Services\Booking\BookingService;
 use App\Services\Admin\BatchLifecycleService;
+use App\Services\Waitlist\WaitlistService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -41,6 +42,15 @@ Artisan::command('bookings:expire', function (BookingService $bookings) {
 })->purpose('Mark pending bookings past expires_at as expired');
 
 Schedule::command('bookings:expire')->everyMinute()->withoutOverlapping();
+
+// Waiting list (docs/waitlist_rules.md): ends offers after their 24 hours, takes back offers of seats that
+// are gone, and offers free seats. Bookings and task changes already do the last part at once.
+Artisan::command('waitlist:run', function (WaitlistService $waitlist) {
+    $done = $waitlist->run();
+    $this->info("Lapsed {$done['lapsed']}, withdrawn {$done['withdrawn']}.");
+})->purpose('End, withdraw and make waiting-list offers');
+
+Schedule::command('waitlist:run')->everyMinute()->withoutOverlapping();
 
 // Expired bearer tokens are already refused; this only keeps the table small.
 Schedule::command('sanctum:prune-expired', ['--hours' => 24])->daily();

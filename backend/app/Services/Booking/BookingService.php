@@ -14,7 +14,10 @@ use App\Models\PatientReport;
 use App\Models\Student;
 use App\Models\Subscription;
 use App\Models\Task;
+use App\Models\WaitlistEntry;
 use App\Services\Patient\DoctorDirectoryService;
+use App\Services\Waitlist\ContactQueue;
+use App\Services\Waitlist\WaitlistService;
 use App\Support\AppError;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * Every booking transition. Rules, state machine and lock order: docs/booking_rules.md.
  *
  * LOCK ORDER (global, every operation, never skipped backwards):
- *     patient -> student -> subscription -> task -> booking
+ *     patient -> student -> subscription -> task -> booking -> waitlist entry -> contact task
  * An operation may skip rows it doesn't need but never takes them out of order. The ids
  * that pick the rows are read BEFORE the transaction; inside it, locks come first and
  * every rule is re-checked after them, never before.
@@ -39,6 +42,8 @@ class BookingService
         protected DoctorDirectoryService $directory,
         protected CourseProgressService $progress,
         protected PatientCancellations $cancellations,
+        protected WaitlistService $waitlist,
+        protected ContactQueue $contacts,
     ) {}
 
     // ---- patient ------------------------------------------------------------------------
@@ -51,7 +56,8 @@ class BookingService
             ->where('tasks.id', $taskId)
             ->first(['tasks.id as task_id', 'tasks.subscription_id', 'subscriptions.student_id']);
 
-        $booking = DB::transaction(function () use ($patient, $taskId, $ref) {
+        $freed = null;
+        $booking = DB::transaction(function () use ($patient, $taskId, $ref, &$freed) {
             $locked = $this->lockChain(
                 patientId: $patient->id,
                 studentId: $ref?->student_id,
@@ -61,16 +67,7 @@ class BookingService
             $patient = $locked['patient'];
 
             // Rules in the agreed order, all after the locks.
-            if ($patient->booking_blocked_until?->isFuture()) {
-                throw AppError::make('booking_blocked', 403, replace: ['until' => $patient->booking_blocked_until->setTimezone(config('booking.business_timezone'))->format('Y-m-d H:i')],
-                    extra: ['blocked_until' => $patient->booking_blocked_until->toJSON()]);
-            }
-            if ($patient->medical_profile_completed_at === null) {
-                throw AppError::make('medical_profile_required', 422);
-            }
-            if (Booking::where('patient_id', $patient->id)->activeForPatient()->exists()) {
-                throw AppError::make('active_booking_exists', 409);
-            }
+            $this->assertMayBook($patient);
             if ($ref === null) {
                 throw AppError::make('task_not_found', 404);
             }
@@ -80,21 +77,67 @@ class BookingService
                 'ok' => null,
             };
 
-            $booking = Booking::create([
-                'task_id' => $taskId,
-                'patient_id' => $patient->id,
-                'student_id' => $ref->student_id,
-                'status' => Booking::PENDING,
-                'expires_at' => now()->addHours((int) config('booking.pending_expiry_hours')),
-            ]);
-            $this->sync($locked);
+            $freed = $this->waitlist->patientBooked($patient, $locked['task']->definition->task_name);
+
+            return $this->place($locked);
+        }, self::ATTEMPTS);
+
+        if ($freed !== null) {
+            $this->waitlist->fillTask($freed);
+        }
+        BookingCreated::dispatch($booking);
+
+        return $booking;
+    }
+
+    /**
+     * «تأكيد المقعد»: the offered seat becomes an ordinary pending booking, and only now the student hears
+     * of it. When the time is over or the seat is gone, that is written first (committed), then refused.
+     */
+    public function confirmOffer(Patient $patient, int $entryId): Booking
+    {
+        $taskId = $this->waitlist->owned($patient, $entryId)->task_id;
+        $ref = $taskId === null ? null : Task::query()
+            ->join('subscriptions', 'subscriptions.id', '=', 'tasks.subscription_id')
+            ->where('tasks.id', $taskId)
+            ->first(['tasks.subscription_id', 'subscriptions.student_id']);
+
+        $result = DB::transaction(function () use ($patient, $entryId, $taskId, $ref) {
+            $locked = $this->lockChain($patient->id, $ref?->student_id, $ref?->subscription_id, $ref ? $taskId : null);
+            $entry = WaitlistEntry::whereKey($entryId)->lockForUpdate()->firstOrFail();
+
+            if ($entry->isPastOffer()) {
+                $this->waitlist->end($entry, WaitlistEntry::LAPSED);
+                if ($locked['task']) {
+                    $this->waitlist->offerOn($locked['task']);
+                }
+
+                return 'offer_expired';
+            }
+            if ($entry->status !== WaitlistEntry::OFFERED || $entry->task_id !== $taskId) {
+                return 'offer_not_open';
+            }
+            $this->assertMayBook($locked['patient']);
+            if ($locked['task'] === null || $this->directory->bookability($taskId) === 'not_found') {
+                $this->waitlist->withdraw($entry);
+
+                return 'offer_withdrawn';
+            }
+
+            // The seat is this patient's: it goes from the offer to the booking under the task's lock.
+            $this->waitlist->end($entry, WaitlistEntry::CONFIRMED);
+            $booking = $this->place($locked);
+            $entry->update(['booking_id' => $booking->id]);
 
             return $booking;
         }, self::ATTEMPTS);
 
-        BookingCreated::dispatch($booking);
+        if (is_string($result)) {
+            throw AppError::make($result, 409);
+        }
+        BookingCreated::dispatch($result);
 
-        return $booking;
+        return $result;
     }
 
     /** From pending or accepted. Counts toward the patient's monthly limit. */
@@ -110,6 +153,7 @@ class BookingService
                 'cancelled_at' => now(),
                 'cancellation_reason' => $reason,
             ]);
+            $this->contacts->bookingSettled($booking);
             $this->sync($locked);
 
             // Derived from bookings, under the patient lock: exact even with parallel requests.
@@ -165,6 +209,7 @@ class BookingService
                 throw AppError::make('subscription_not_usable', 409);
             }
             $booking->update(['status' => Booking::ACCEPTED, 'responded_at' => now()]);
+            $this->contacts->bookingAnswered($booking);
             $this->sync($locked);
 
             return new BookingAccepted($booking);
@@ -176,6 +221,7 @@ class BookingService
         return $this->act($this->idsFor($bookingId, studentId: $student->id), function (Booking $booking, array $locked) use ($reason) {
             $this->assertStatus($booking, [Booking::PENDING]);
             $booking->update(['status' => Booking::REJECTED, 'rejection_reason' => $reason, 'responded_at' => now()]);
+            $this->contacts->bookingAnswered($booking);
             $this->sync($locked);
 
             return new BookingRejected($booking);
@@ -193,6 +239,7 @@ class BookingService
                 'cancelled_at' => now(),
                 'cancellation_reason' => $reason,
             ]);
+            $this->contacts->bookingAnswered($booking);
             $this->sync($locked);
 
             return new BookingCancelled($booking);
@@ -281,15 +328,52 @@ class BookingService
     private function markExpired(Booking $booking, array $locked): void
     {
         $booking->update(['status' => Booking::EXPIRED]);
+        $this->contacts->bookingSettled($booking);
         $this->sync($locked);
     }
 
-    /** Task status / filled_patients, then course completion. Caller holds subscription + task locks. */
+    private function assertMayBook(Patient $patient): void
+    {
+        if ($patient->booking_blocked_until?->isFuture()) {
+            throw AppError::make('booking_blocked', 403, replace: ['until' => $patient->booking_blocked_until->setTimezone(config('booking.business_timezone'))->format('Y-m-d H:i')],
+                extra: ['blocked_until' => $patient->booking_blocked_until->toJSON()]);
+        }
+        if ($patient->medical_profile_completed_at === null) {
+            throw AppError::make('medical_profile_required', 422);
+        }
+        if (Booking::where('patient_id', $patient->id)->activeForPatient()->exists()) {
+            throw AppError::make('active_booking_exists', 409);
+        }
+    }
+
+    /** The pending booking itself. Every rule was checked, and the whole chain is locked. */
+    private function place(array $locked): Booking
+    {
+        $booking = Booking::create([
+            'task_id' => $locked['task']->id,
+            'patient_id' => $locked['patient']->id,
+            'student_id' => $locked['student']->id,
+            'status' => Booking::PENDING,
+            'expires_at' => now()->addHours((int) config('booking.pending_expiry_hours')),
+        ]);
+        $this->contacts->newBooking($booking);
+        $this->sync($locked);
+
+        return $booking;
+    }
+
+    /**
+     * Task status / filled_patients, then course completion, then a seat that became free goes to the first
+     * patient waiting for it. Caller holds subscription + task locks.
+     */
     private function sync(array $locked): void
     {
         $locked['task']?->syncStatus();
         if ($locked['subscription']) {
             $this->progress->sync($locked['subscription']);
+        }
+        if ($locked['task']) {
+            $this->waitlist->offerOn($locked['task']);
         }
     }
 

@@ -7,6 +7,7 @@ import { useLogout } from '@/composables/useLogout'
 import { useStudentCourses } from '@/composables/useStudentCourses'
 import { useVerificationState } from '@/composables/useVerificationState'
 import { formatNumber, formatPercent } from '@/lib/format'
+import { counted } from '@/lib/plural'
 import { t } from '@/i18n'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppPill from '@/components/ui/AppPill.vue'
@@ -17,6 +18,7 @@ import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { Moon } from 'lucide-vue-next'
 import IconDoc from '@/assets/figma/doc.svg?component'
 import IconLogout from '@/assets/figma/logout.svg?component'
+import IconTooth from '@/assets/figma/tooth.svg?component'
 import IconUser from '@/assets/figma/user.svg?component'
 
 const session = useSessionStore()
@@ -83,6 +85,12 @@ const place = computed(() =>
         :title="t('documents.title')"
         :meta="t(`documents.row.${state}`)"
         :to="{ name: 'student-documents' }"
+      />
+      <ListRow
+        :icon="IconTooth"
+        :title="t('myCourses.title')"
+        :meta="known ? counted('openCourses', courses.length) : undefined"
+        :to="{ name: 'student-courses' }"
       />
       <label class="block cursor-pointer">
         <ListRow :icon="Moon" :title="t('account.dark')">

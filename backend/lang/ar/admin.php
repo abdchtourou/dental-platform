@@ -104,6 +104,9 @@ return [
         'support' => 'دعم',
     ],
 
+    'contact_already_done' => 'سجّل زميل آخر التواصل مع هذا الشخص.',
+    'contact_not_needed' => 'لم يعد هذا التواصل لازماً.',
+
     'needs_action' => [
         'pending_verifications' => 'طلبات توثيق بانتظار المراجعة',
         'batches_to_export' => 'دفعات مولّدة لم تُصدَّر للطباعة',

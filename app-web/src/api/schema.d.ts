@@ -261,6 +261,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["contact.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/contacts/{contact}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["contact.done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/courses/{course}": {
         parameters: {
             query?: never;
@@ -369,7 +401,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes the token used for this request */
-        post: operations["auth.session.logout_46"];
+        post: operations["auth.session.logout_50"];
         delete?: never;
         options?: never;
         head?: never;
@@ -386,7 +418,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes every token of this user (all devices) */
-        post: operations["auth.session.logoutAll_47"];
+        post: operations["auth.session.logoutAll_51"];
         delete?: never;
         options?: never;
         head?: never;
@@ -817,12 +849,12 @@ export interface paths {
             cookie?: never;
         };
         get: operations["university.show"];
-        put: operations["admin.university.update_103"];
+        put: operations["admin.university.update_109"];
         post?: never;
         delete: operations["university.destroy"];
         options?: never;
         head?: never;
-        patch: operations["admin.university.update_104"];
+        patch: operations["admin.university.update_110"];
         trace?: never;
     };
     "/admin/universities/{university}/courses": {
@@ -967,7 +999,7 @@ export interface paths {
         /**
          * The QR under the scratch layer holds "v1:<serial>:<activation_code>"; the app splits it
          *     and sends serial + code with method=qr. With method=manual, code is the backup code
-         * @description The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code. Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 CODE_INVALID / BATCH_DISABLED / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after).
+         * @description The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code; the serial is then optional. Optional course_id: opens that course with the card in the same step (422 course_not_available / 409 course_already_held leave the card unused). Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 CODE_INVALID / BATCH_DISABLED / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after).
          */
         post: operations["activation.store"];
         delete?: never;
@@ -1235,6 +1267,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/v1/patient/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The turn to show, or null. `offer_expires_at` is null until the team has contacted the patient. `whatsapp_consent`: already given. */
+        get: operations["waitlist.show"];
+        put?: never;
+        /**
+         * Either a treatment (with an optional city / university), or `booking_id` for a place at the front
+         * @description Send `treatment` (with an optional city / university_id), or `booking_id` of a rejected or expired booking whose `can_queue_first` is true for a place at the front. Errors: 422 whatsapp_consent_required, treatment_unknown, medical_profile_required; 403 booking_blocked; 409 already_waiting, active_booking_exists, seats_available, queue_first_unavailable.
+         */
+        post: operations["waitlist.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/v1/patient/waitlist/{entry}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Leave the list, or give the offered seat to the next patient. Not a cancellation. Errors: 409 turn_ended. */
+        delete: operations["waitlist.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/v1/patient/waitlist/{entry}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The offered seat becomes a pending booking. Errors: 409 offer_expired, offer_withdrawn, offer_not_open, active_booking_exists. */
+        post: operations["waitlist.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/v1/subscriptions": {
         parameters: {
             query?: never;
@@ -1407,7 +1494,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes the token used for this request */
-        post: operations["auth.session.logout_40"];
+        post: operations["auth.session.logout_44"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1424,7 +1511,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes every token of this user (all devices) */
-        post: operations["auth.session.logoutAll_41"];
+        post: operations["auth.session.logoutAll_45"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2279,6 +2366,11 @@ export interface components {
             academic_year: string;
             academic_year_label: string;
             university_number: string;
+            /**
+             * @description Optional answer at sign-up
+             * @enum {string|null}
+             */
+            heard_from: "class_group" | "friend" | "social_media" | "university" | "other" | null;
             /** @enum {string} */
             eligibility_status: "pending" | "verified" | "rejected";
             student_verified: boolean;
@@ -2477,7 +2569,7 @@ export interface components {
             /** Format: date-time */
             at: string | null;
             student: components["schemas"]["IdFullName"] | null;
-            /** @description Serial as typed/scanned (never the code) */
+            /** @description Serial as typed/scanned (never the code); empty when only a wrong code was typed */
             serial_input: string;
             card_serial: string | null;
             /** @enum {string} */
@@ -2590,6 +2682,42 @@ export interface components {
             open_fraud_alerts: number;
             batches_to_export: number;
             overdue_offices: number;
+            open_contacts: number;
+        };
+        Contact: {
+            id: number;
+            /** @enum {string} */
+            kind: "new_booking" | "seat_offered" | "booking_answered";
+            /** @enum {string} */
+            status: "open" | "done";
+            recipient: {
+                /** @enum {string} */
+                type: "patient" | "student";
+                id: number;
+                full_name: string;
+                phone: string;
+            };
+            treatment: string | null;
+            doctor: string | null;
+            /** @enum {string|null} */
+            booking_status: "pending" | "accepted" | "done" | "rejected" | "cancelled" | "expired" | null;
+            /** @enum {string|null} */
+            offer_status: "waiting" | "offered" | "confirmed" | "left" | "lapsed" | null;
+            /** Format: date-time */
+            offer_expires_at: string | null;
+            whatsapp_consent: boolean;
+            whatsapp_url: string | null;
+            message: string;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            done_at: string | null;
+            done_by: components["schemas"]["IdFullName"] | null;
+        };
+        ContactList: {
+            data: components["schemas"]["Contact"][];
+            meta: components["schemas"]["PageMeta"];
+            open_count: number;
         };
         NeedsActionItem: {
             /**
@@ -2662,7 +2790,7 @@ export interface components {
          * @description Stable error codes (`code` of the error body). Branch on the code; `message` is the Arabic text shown here (placeholders filled in).
          * @enum {string}
          */
-        ErrorCode: "BATCH_DISABLED" | "BATCH_NOT_DELIVERED" | "CODE_INVALID" | "EXPIRED" | "MANUAL_ENTRY_BLOCKED" | "NOT_VERIFIED" | "PAUSED_UNIVERSITY" | "RATE_LIMITED" | "UNIVERSITY_WRONG" | "USED_ALREADY" | "account_disabled" | "active_booking_exists" | "alert_already_reviewed" | "already_verified" | "batch_already_exported" | "batch_secrets_missing" | "booking_blocked" | "booking_expired" | "cannot_change_own_access" | "cannot_reset_own_mfa" | "card_not_found" | "card_visibility_unchanged" | "commission_not_below_price" | "conflict" | "course_already_chosen" | "course_already_held" | "course_count_too_high" | "course_in_use" | "course_inactive" | "course_not_available" | "course_not_chosen" | "course_not_in_university" | "course_required" | "current_password_incorrect" | "deal_type_locked" | "document_missing" | "domain_error" | "export_already_downloaded" | "export_expired" | "export_format_not_supported" | "forbidden" | "free_course_locked" | "http_error" | "https_required" | "idempotency_in_progress" | "idempotency_key_reused" | "image_too_large" | "invalid_batch_state" | "invalid_booking_state" | "invalid_credentials" | "invalid_idempotency_key" | "invalid_image" | "invalid_or_expired_link" | "invalid_serial_format" | "last_super_admin" | "manual_credit_cap_reached" | "medical_profile_required" | "method_not_allowed" | "mfa_already_enabled" | "mfa_challenge_invalid" | "mfa_challenge_locked" | "mfa_code_invalid" | "mfa_enforced" | "mfa_not_enabled" | "mfa_required" | "mfa_setup_missing" | "no_current_term" | "no_office" | "not_found" | "not_verified" | "office_not_in_university" | "office_required" | "password_unchanged" | "prefix_locked" | "receipt_already_used" | "report_already_open" | "report_closed" | "required_patients_below_seats" | "required_patients_out_of_range" | "same_university" | "self_approval_forbidden" | "serial_space_exhausted" | "server_error" | "subscription_expired" | "subscription_held" | "subscription_not_usable" | "task_already_added" | "task_has_bookings" | "task_in_use" | "task_not_found" | "task_not_in_course" | "task_unavailable" | "term_end_before_start" | "term_end_in_past" | "term_ended" | "term_overlaps" | "tier_in_use" | "tier_not_in_university" | "too_many_attempts" | "too_many_images" | "too_many_requests" | "unauthenticated" | "university_has_no_tiers" | "university_in_use" | "unprocessable" | "validation_failed" | "verification_already_decided" | "verification_pending";
+        ErrorCode: "BATCH_DISABLED" | "BATCH_NOT_DELIVERED" | "CODE_INVALID" | "EXPIRED" | "MANUAL_ENTRY_BLOCKED" | "NOT_VERIFIED" | "PAUSED_UNIVERSITY" | "RATE_LIMITED" | "UNIVERSITY_WRONG" | "USED_ALREADY" | "account_disabled" | "active_booking_exists" | "alert_already_reviewed" | "already_verified" | "already_waiting" | "batch_already_exported" | "batch_secrets_missing" | "booking_blocked" | "booking_expired" | "cannot_change_own_access" | "cannot_reset_own_mfa" | "card_not_found" | "card_visibility_unchanged" | "commission_not_below_price" | "conflict" | "contact_already_done" | "contact_not_needed" | "course_already_chosen" | "course_already_held" | "course_count_too_high" | "course_in_use" | "course_inactive" | "course_not_available" | "course_not_chosen" | "course_not_in_university" | "course_required" | "current_password_incorrect" | "deal_type_locked" | "document_missing" | "domain_error" | "export_already_downloaded" | "export_expired" | "export_format_not_supported" | "forbidden" | "free_course_locked" | "http_error" | "https_required" | "idempotency_in_progress" | "idempotency_key_reused" | "image_too_large" | "invalid_batch_state" | "invalid_booking_state" | "invalid_credentials" | "invalid_idempotency_key" | "invalid_image" | "invalid_or_expired_link" | "invalid_serial_format" | "last_super_admin" | "manual_credit_cap_reached" | "medical_profile_required" | "method_not_allowed" | "mfa_already_enabled" | "mfa_challenge_invalid" | "mfa_challenge_locked" | "mfa_code_invalid" | "mfa_enforced" | "mfa_not_enabled" | "mfa_required" | "mfa_setup_missing" | "no_current_term" | "no_office" | "not_found" | "not_verified" | "offer_expired" | "offer_not_open" | "offer_withdrawn" | "office_not_in_university" | "office_required" | "password_unchanged" | "prefix_locked" | "queue_first_unavailable" | "receipt_already_used" | "report_already_open" | "report_closed" | "required_patients_below_seats" | "required_patients_out_of_range" | "same_university" | "seats_available" | "self_approval_forbidden" | "serial_space_exhausted" | "server_error" | "subscription_expired" | "subscription_held" | "subscription_not_usable" | "task_already_added" | "task_has_bookings" | "task_in_use" | "task_not_found" | "task_not_in_course" | "task_unavailable" | "term_end_before_start" | "term_end_in_past" | "term_ended" | "term_overlaps" | "tier_in_use" | "tier_not_in_university" | "too_many_attempts" | "too_many_images" | "too_many_requests" | "treatment_unknown" | "turn_ended" | "unauthenticated" | "university_has_no_tiers" | "university_in_use" | "unprocessable" | "validation_failed" | "verification_already_decided" | "verification_pending" | "whatsapp_consent_required";
     };
     responses: {
         /** @description Validation error */
@@ -3357,6 +3485,63 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    "contact.index": {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                q?: string | null;
+                status?: "open" | "done";
+                kind?: "new_booking" | "seat_offered" | "booking_answered";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    "contact.done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The contact ID */
+                contact: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contact"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     "course.update": {
         parameters: {
             query?: never;
@@ -3561,7 +3746,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logout_46": {
+    "auth.session.logout_50": {
         parameters: {
             query?: never;
             header?: never;
@@ -3585,7 +3770,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logoutAll_47": {
+    "auth.session.logoutAll_51": {
         parameters: {
             query?: never;
             header?: never;
@@ -4497,7 +4682,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "admin.university.update_103": {
+    "admin.university.update_109": {
         parameters: {
             query?: never;
             header?: never;
@@ -4564,7 +4749,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "admin.university.update_104": {
+    "admin.university.update_110": {
         parameters: {
             query?: never;
             header?: never;
@@ -4953,11 +5138,14 @@ export interface operations {
                  *     }
                  */
                 "application/json": {
-                    serial: string;
+                    /** @description A typed card needs its secret code only; the QR holds both. */
+                    serial?: string | null;
                     code: string;
                     /** @enum {string} */
                     method: "qr" | "manual";
                     device_id: string;
+                    /** @description Optional: the course the card opens. */
+                    course_id?: number | null;
                     /**
                      * @description Optional, for the admin activation log. Lower-cased before validation.
                      * @enum {string|null}
@@ -4979,7 +5167,8 @@ export interface operations {
                         tier?: string;
                         course_count?: number;
                         credits?: {
-                            id?: number;
+                            subscription_id?: number;
+                            course_id?: string | null;
                             expires_at?: string;
                         }[];
                     };
@@ -5208,7 +5397,10 @@ export interface operations {
                                 id: number;
                                 task_name: string;
                                 patients_per_task: number;
+                                waiting_patients: number | null;
                             }[];
+                            /** @description Each patient waits for one treatment, so the sum counts nobody twice. */
+                            waiting_patients: number | null;
                             already_picked: boolean;
                         }[];
                     };
@@ -5287,6 +5479,7 @@ export interface operations {
                             id?: number;
                             task_name?: string;
                             patients_per_task?: number;
+                            waiting_patients?: number;
                         }[];
                     };
                 };
@@ -5389,6 +5582,7 @@ export interface operations {
                         };
                         can_cancel?: boolean;
                         can_report?: boolean;
+                        can_queue_first?: boolean;
                     };
                 };
             };
@@ -5750,6 +5944,188 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    "waitlist.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        turn?: {
+                            id?: number;
+                            status?: string;
+                            treatment?: string;
+                            city?: string;
+                            university?: string | null;
+                            priority?: boolean;
+                            doctor?: {
+                                id?: number;
+                                full_name?: string;
+                                university?: string;
+                            };
+                            offer_expires_at?: string;
+                            seconds_left?: number;
+                            created_at?: string;
+                        };
+                        whatsapp_consent?: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    "waitlist.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "treatment": "معالجة لبية",
+                 *       "city": "حمص",
+                 *       "whatsapp_consent": true
+                 *     }
+                 */
+                "application/json": {
+                    treatment?: string;
+                    city?: string | null;
+                    university_id?: number | null;
+                    booking_id?: number;
+                    whatsapp_consent?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        turn?: {
+                            status?: string;
+                            doctor?: string | null;
+                            offer_expires_at?: string | null;
+                            seconds_left?: string | null;
+                            id?: number;
+                            treatment?: string;
+                            city?: string;
+                            university?: string | null;
+                            priority?: boolean;
+                            created_at?: string;
+                        };
+                        whatsapp_consent?: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    "waitlist.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        turn?: string | null;
+                        whatsapp_consent?: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    "waitlist.confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: number;
+                        status?: string;
+                        status_label?: string;
+                        task?: {
+                            id?: number;
+                            task_name?: string;
+                        };
+                        created_at?: string;
+                        expires_at?: string;
+                        seconds_left?: number;
+                        responded_at?: string | null;
+                        rejection_reason?: string | null;
+                        cancelled_by?: string | null;
+                        cancellation_reason?: string | null;
+                        cancelled_at?: string | null;
+                        doctor?: {
+                            id?: number;
+                            full_name?: string;
+                            university?: string;
+                            city?: string;
+                            phone?: string | null;
+                        };
+                        can_cancel?: boolean;
+                        can_report?: boolean;
+                        can_queue_first?: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     "subscription.index": {
         parameters: {
             query?: never;
@@ -5893,6 +6269,7 @@ export interface operations {
                         pending_count?: number;
                         seats_remaining?: number;
                         status?: string;
+                        waiting_patients?: number;
                         images?: {
                             id?: number;
                             url?: string;
@@ -5973,6 +6350,7 @@ export interface operations {
                         pending_count: number;
                         seats_remaining: unknown;
                         status: string;
+                        waiting_patients: number | null;
                         images: {
                             id: number;
                             url: string;
@@ -6023,6 +6401,7 @@ export interface operations {
                         pending_count: number;
                         seats_remaining: unknown;
                         status: string;
+                        waiting_patients: number | null;
                         images: {
                             id: number;
                             url: string;
@@ -6068,6 +6447,7 @@ export interface operations {
                         pending_count: number;
                         seats_remaining: unknown;
                         status: string;
+                        waiting_patients: number | null;
                         images: {
                             id: number;
                             url: string;
@@ -6228,7 +6608,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logout_40": {
+    "auth.session.logout_44": {
         parameters: {
             query?: never;
             header?: never;
@@ -6256,7 +6636,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logoutAll_41": {
+    "auth.session.logoutAll_45": {
         parameters: {
             query?: never;
             header?: never;
@@ -6339,7 +6719,8 @@ export interface operations {
                  *       "phone": "0988000333",
                  *       "email": "huda@example.com",
                  *       "password": "password1",
-                 *       "city": "دمشق"
+                 *       "city": "دمشق",
+                 *       "heard_from": "friend"
                  *     }
                  */
                 "application/json": {
@@ -6352,6 +6733,8 @@ export interface operations {
                     email: string;
                     password: string;
                     city: string;
+                    /** @enum {string|null} */
+                    heard_from?: "class_group" | "friend" | "social_media" | "university" | "other" | null;
                     other_conditions_note?: string | null;
                 };
             };
@@ -6557,7 +6940,8 @@ export interface operations {
                  *       "academic_year": "5th",
                  *       "phone": "0999000111",
                  *       "email": "sara@example.com",
-                 *       "password": "password1"
+                 *       "password": "password1",
+                 *       "heard_from": "friend"
                  *     }
                  */
                 "application/json": {
@@ -6569,6 +6953,8 @@ export interface operations {
                     /** Format: email */
                     email: string;
                     password: string;
+                    /** @enum {string|null} */
+                    heard_from?: "class_group" | "friend" | "social_media" | "university" | "other" | null;
                 };
             };
         };

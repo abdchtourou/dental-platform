@@ -22,6 +22,7 @@ class StudentAuthService
             'phone' => $data['phone'],
             'email' => TokenIssuer::normalizeEmail($data['email']),
             'password' => Hash::make($data['password']),
+            'heard_from' => $data['heard_from'] ?? null,
         ]);
 
         return ['student' => $this->present($student->refresh()), 'token' => $this->tokens->issue($student, 'student-auth')];

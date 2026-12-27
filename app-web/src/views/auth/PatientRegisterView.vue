@@ -11,8 +11,10 @@ import { t } from '@/i18n'
 import { toLatinDigits } from '@/lib/digits'
 import { errorMessage, fieldErrors, formatWait } from '@/lib/errorMessage'
 import { basicsBody, basicsErrors, phoneError, type Basics } from '@/lib/patientProfile'
+import type { HeardFrom } from '@/lib/heardFrom'
 import { useCountdown } from '@/composables/useCountdown'
 import { useFormErrors } from '@/composables/useFormErrors'
+import HeardFromField from '@/components/auth/HeardFromField.vue'
 import BasicsFields from '@/components/patient/BasicsFields.vue'
 import PhoneField from '@/components/patient/PhoneField.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -29,6 +31,7 @@ const session = useSessionStore()
 
 const basics = reactive<Basics>({ full_name: '', age: '', gender: undefined, city: undefined })
 const account = reactive({ phone: '', email: '', password: '' })
+const heardFrom = ref<HeardFrom>()
 const basicsState = useFormErrors(basics)
 const accountState = useFormErrors(account)
 const { errors: basicsMessages } = basicsState
@@ -69,6 +72,7 @@ async function submit() {
       phone: toLatinDigits(account.phone.trim()),
       email: account.email.trim(),
       password: account.password,
+      heard_from: heardFrom.value,
     })
     await router.replace({ name: 'patient-file' })
   } catch (e) {
@@ -149,6 +153,7 @@ async function submit() {
               :aria-describedby="describedBy"
             />
           </FormField>
+          <HeardFromField v-model="heardFrom" />
         </div>
       </div>
 

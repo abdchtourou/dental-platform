@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\Batch;
 use App\Models\Card;
 use App\Models\CardTier;
+use App\Models\Course;
 use App\Models\FraudAlert;
 use App\Models\LedgerEntry;
 use App\Models\Office;
@@ -177,6 +178,85 @@ class CardActivationTest extends TestCase
 
         $this->activate($student, $this->serialFor($batch), $this->codeFor($batch, 0, 'backup'), 'qr')->assertStatus(422)->assertJsonPath('code', 'CODE_INVALID');
         $this->activate($student, $this->serialFor($batch), $this->codeFor($batch), 'manual')->assertStatus(422)->assertJsonPath('code', 'CODE_INVALID');
+    }
+
+    // ---- opening a chosen course with a typed code -----------------------------------------------
+
+    private function open(Student $student, string $code, ?int $course, string $device = 'device-1')
+    {
+        Sanctum::actingAs($student, ['*'], 'student');
+
+        return $this->postJson('/api/app/v1/activations', ['code' => $code, 'method' => 'manual', 'device_id' => $device, 'course_id' => $course]);
+    }
+
+    private function courseFor(Student $student): Course
+    {
+        $course = $this->course($this->uni);
+        $course->forceFill(['academic_year_id' => $student->academic_year_id, 'is_active' => true])->save();
+
+        return $course;
+    }
+
+    public function test_the_secret_code_alone_opens_the_chosen_course(): void
+    {
+        $batch = $this->batch(2);
+        $student = $this->verifiedStudent();
+        $course = $this->courseFor($student);
+
+        $response = $this->open($student, strtolower($this->codeFor($batch, 1, 'backup')), $course->id)
+            ->assertCreated()->assertJsonPath('serial', $this->serialFor($batch, 1))
+            ->assertJsonPath('credits.0.course_id', $course->id)->assertJsonPath('credits.1.course_id', null); // two-course card
+
+        $this->assertSame($course->id, Subscription::find($response->json('credits.0.subscription_id'))->course_id);
+        $this->assertSame($this->serialFor($batch, 1), ActivationAttempt::sole()->serial_input);
+
+        // Sent again (double tap, lost answer): nothing new is opened.
+        $this->open($student, $this->codeFor($batch, 1, 'backup'), $course->id)->assertStatus(409)->assertJsonPath('code', 'course_already_held');
+        $this->open($student, $this->codeFor($batch, 1, 'backup'), $this->courseFor($student)->id)->assertStatus(409)->assertJsonPath('code', 'USED_ALREADY');
+        $this->assertSame(2, Subscription::count());
+    }
+
+    public function test_a_course_that_cannot_open_leaves_the_card_unused(): void
+    {
+        $batch = $this->batch(1);
+        $student = $this->verifiedStudent();
+        $closed = $this->courseFor($student);
+        $closed->update(['is_active' => false]);
+
+        $this->open($student, $this->codeFor($batch, 0, 'backup'), $closed->id)->assertStatus(422)->assertJsonPath('code', 'course_not_available');
+        $this->open($student, $this->codeFor($batch, 0, 'backup'), 999999)->assertStatus(422);
+
+        $this->assertNull(Card::where('batch_id', $batch->id)->value('activated_by'));
+        $this->assertSame(0, Subscription::count());
+        $this->open($student, $this->codeFor($batch, 0, 'backup'), $this->courseFor($student)->id)->assertCreated();
+    }
+
+    public function test_wrong_codes_without_a_serial_count_and_are_never_stored(): void
+    {
+        $batch = $this->batch(1);
+        $student = $this->verifiedStudent();
+        $course = $this->courseFor($student);
+
+        $this->open($student, $this->serialFor($batch), $course->id)->assertStatus(422)->assertJsonPath('code', 'CODE_INVALID'); // the visible number is not the code
+        $this->open($student, $this->codeFor($batch), $course->id)->assertStatus(422); // the QR code is not the typed one
+        foreach (range(3, 5) as $i) {
+            $this->open($student, "WRNG-WRNG-WRN{$i}", $course->id)->assertStatus(422);
+        }
+        $this->open($student, $this->codeFor($batch, 0, 'backup'), $course->id)->assertStatus(429)->assertJsonPath('code', 'RATE_LIMITED');
+
+        $this->assertSame(5, ActivationAttempt::where('counted', true)->count());
+        $this->assertSame([''], ActivationAttempt::where('counted', true)->distinct()->pluck('serial_input')->all());
+        $this->assertNull(Card::where('batch_id', $batch->id)->value('activated_by'));
+    }
+
+    public function test_an_unverified_student_and_a_scan_without_a_serial_are_refused(): void
+    {
+        $batch = $this->batch(1);
+        $pending = $this->verifiedStudent(['eligibility_status' => 'pending']);
+        $this->open($pending, $this->codeFor($batch, 0, 'backup'), 1)->assertStatus(403)->assertJsonPath('code', 'NOT_VERIFIED');
+
+        Sanctum::actingAs($this->verifiedStudent(), ['*'], 'student');
+        $this->postJson('/api/app/v1/activations', ['code' => $this->codeFor($batch), 'method' => 'qr', 'device_id' => 'd'])->assertStatus(422)->assertJsonValidationErrors('serial');
     }
 
     // ---- each check ------------------------------------------------------------------------

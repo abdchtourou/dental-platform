@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Services\Booking\BookingPresenter;
 use App\Services\Booking\BookingService;
+use App\Services\Waitlist\WaitlistService;
 use App\Support\AppError;
 use App\Support\Pagination;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
 {
-    public function __construct(protected BookingService $bookings, protected BookingPresenter $presenter) {}
+    public function __construct(protected BookingService $bookings, protected BookingPresenter $presenter, protected WaitlistService $waitlist) {}
 
     public function index(Request $request)
     {
@@ -26,7 +27,7 @@ class BookingController extends Controller
     {
         $found = $this->presenter->patientBooking($request->user(), $booking) ?? throw AppError::notFound();
 
-        return response()->json($this->presenter->forPatient($found));
+        return response()->json($this->presenter->forPatient($found, $this->waitlist->priorityBookingId($request->user())));
     }
 
     public function store(Request $request)

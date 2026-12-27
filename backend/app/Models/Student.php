@@ -18,7 +18,7 @@ class Student extends Authenticatable
      */
     protected $fillable = [
         'full_name', 'university_number', 'university_id', 'academic_year',
-        'phone', 'email', 'password',
+        'phone', 'email', 'password', 'heard_from',
     ];
 
     protected $hidden = ['password'];

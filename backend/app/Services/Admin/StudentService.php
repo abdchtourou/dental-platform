@@ -103,6 +103,7 @@ class StudentService
             'academic_year' => $student->academic_year,
             'academic_year_label' => $student->academic_year_label,
             'university_number' => $student->university_number,
+            'heard_from' => $student->heard_from,
             'eligibility_status' => $student->eligibility_status,
             'student_verified' => $student->eligibility_status === 'verified',
             'rejection_reason' => $student->rejection_reason,

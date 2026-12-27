@@ -63,7 +63,7 @@ class AdminResponseSchemaTest extends TestCase
 
     public function test_the_validator_rejects_undocumented_missing_and_mistyped_fields(): void
     {
-        $badges = ['pending_verifications' => 0, 'open_reports' => 0, 'open_fraud_alerts' => 0, 'batches_to_export' => 0, 'overdue_offices' => 0];
+        $badges = ['pending_verifications' => 0, 'open_reports' => 0, 'open_fraud_alerts' => 0, 'batches_to_export' => 0, 'overdue_offices' => 0, 'open_contacts' => 0];
         $ref = ['$ref' => '#/components/schemas/NavBadges'];
 
         $this->assertSame([], $this->validator->validate(json_decode(json_encode($badges)), $ref));
@@ -220,6 +220,11 @@ class AdminResponseSchemaTest extends TestCase
         $this->check('get /admin/activation-attempts', $this->getJson('/api/admin/activation-attempts?success=true'));
         $this->check('get /admin/fraud-alerts', $this->getJson('/api/admin/fraud-alerts'));
         $this->check('post /admin/fraud-alerts/{alert}/review', $this->postJson("/api/admin/fraud-alerts/{$legacy->id}/review", ['note' => 'ok']));
+
+        // ---- contacts
+        $contact = \App\Models\ContactTask::create(['kind' => 'new_booking', 'student_id' => $student->id]);
+        $this->check('get /admin/contacts', $this->getJson('/api/admin/contacts'));
+        $this->check('post /admin/contacts/{contact}/done', $this->postJson("/api/admin/contacts/{$contact->id}/done"));
 
         // ---- dashboard (overdue office, items in every needs_action list)
         \App\Models\LedgerEntry::forceCreate(['office_id' => $officeId, 'type' => 'delivery', 'amount' => 900000, 'created_at' => now()->subDays(90)]);

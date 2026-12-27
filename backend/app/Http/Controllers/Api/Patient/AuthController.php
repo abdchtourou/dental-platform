@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Patient\PatientAuthService;
 use App\Rules\NotSameAsEmail;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
@@ -22,6 +23,7 @@ class AuthController extends Controller
                 'email' => 'required|email|max:255|unique:patients,email',
                 'password' => ['required', 'string', 'min:8', 'max:255', new NotSameAsEmail($request->input('email'))],
                 'city' => 'required|string|max:100',
+                'heard_from' => ['sometimes', 'nullable', Rule::in(config('signup.heard_from'))],
                 'other_conditions_note' => 'nullable|string|max:1000',
             ]
         );

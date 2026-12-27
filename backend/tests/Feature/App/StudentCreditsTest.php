@@ -124,8 +124,8 @@ class StudentCreditsTest extends TestCase
         $this->assertFalse($data[0]['already_picked']);
         $this->assertTrue($data[1]['already_picked']);
         $this->assertSame([
-            ['id' => $mine->taskDefinitions[0]->id, 'task_name' => 'Filling', 'patients_per_task' => 3],
-            ['id' => $mine->taskDefinitions[1]->id, 'task_name' => 'Scaling', 'patients_per_task' => 4],
+            ['id' => $mine->taskDefinitions[0]->id, 'task_name' => 'Filling', 'patients_per_task' => 3, 'waiting_patients' => 0],
+            ['id' => $mine->taskDefinitions[1]->id, 'task_name' => 'Scaling', 'patients_per_task' => 4, 'waiting_patients' => 0],
         ], $data[0]['templates']);
     }
 

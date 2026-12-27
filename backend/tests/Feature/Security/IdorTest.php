@@ -36,6 +36,8 @@ class IdorTest extends TestCase
         'GET api/app/v1/patient/bookings/{booking}' => ['patient', []],
         'POST api/app/v1/patient/bookings/{booking}/cancel' => ['patient', ['reason' => 'Not mine to cancel']],
         'POST api/app/v1/patient/bookings/{booking}/report' => ['patient', ['type' => 'other', 'note' => 'Not my booking']],
+        'POST api/app/v1/patient/waitlist/{entry}/confirm' => ['patient', []],
+        'DELETE api/app/v1/patient/waitlist/{entry}' => ['patient', []],
     ];
 
     /** Id routes that are not "owned" records, with the reason. */
@@ -68,6 +70,7 @@ class IdorTest extends TestCase
         $image = TaskImage::create(['task_id' => $this->task->id, 'path' => 'tasks/x.png']);
         $patient = $this->readyPatient();
         $booking = $this->rawBooking($patient, 'accepted');
+        $entry = \App\Models\WaitlistEntry::create(['patient_id' => $patient->id, 'task_name' => 'Root canal'])->refresh();
         $otherPatient = $this->readyPatient();
 
         $ids = [
@@ -75,11 +78,13 @@ class IdorTest extends TestCase
             'task' => fn () => $this->task->id,
             'image' => fn () => $image->id,
             'booking' => fn () => $booking->id,
+            'entry' => fn () => $entry->id,
         ];
         $before = [
             'tasks' => $this->task->fresh()->toArray(),
             'booking' => $booking->fresh()->toArray(),
             'images' => TaskImage::count(),
+            'entry' => $entry->toArray(),
             'unassigned' => $unassigned->fresh()->course_id,
         ];
 
@@ -101,6 +106,7 @@ class IdorTest extends TestCase
         $this->assertSame($before['tasks'], $this->task->fresh()->toArray());
         $this->assertSame($before['booking'], $booking->fresh()->toArray());
         $this->assertSame($before['images'], TaskImage::count());
+        $this->assertSame($before['entry'], $entry->fresh()->toArray());
         $this->assertNull($unassigned->fresh()->course_id);
         $this->assertSame(1, $this->sub->tasks()->count());
         $this->assertSame(0, \App\Models\PatientReport::count());

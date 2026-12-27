@@ -104,6 +104,12 @@ const routes: RouteRecordRaw[] = [
     meta: { permission: 'read', titleKey: 'nav.patients' },
   },
   {
+    path: '/contacts',
+    name: 'contacts',
+    component: () => import('@/views/contacts/ContactsView.vue'),
+    meta: { permission: 'contacts.handle', titleKey: 'nav.contacts' },
+  },
+  {
     path: '/activation-log',
     name: 'activation-log',
     component: () => import('@/views/activation/ActivationLogView.vue'),

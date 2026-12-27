@@ -101,6 +101,8 @@ export interface PatientBooking {
   doctor: { id: number; full_name: string; university: string; city: string; phone: string | null }
   can_cancel: boolean
   can_report: boolean
+  /** Rejected or unanswered: it may give a place at the front of the waiting list. */
+  can_queue_first: boolean
 }
 export interface PatientBookings {
   items: PatientBooking[]
@@ -146,6 +148,53 @@ export async function cancelBooking(id: number, reason: string): Promise<{ block
     api.POST('/app/v1/patient/bookings/{booking}/cancel', { ...booking(id), body: { reason } }),
   )
   return { blocked: !!answer.booking_blocked_until }
+}
+
+// ---- waiting list ------------------------------------------------------------------------------
+
+export interface WaitTurn {
+  id: number
+  status: 'waiting' | 'offered' | 'lapsed'
+  treatment: string
+  city: string | null
+  university: { id: number; name: string } | null
+  /** The student whose seat was offered. */
+  doctor: { id: number; full_name: string; university: string } | null
+  /** Null while the team has not contacted the patient: the time to confirm has not started. */
+  seconds_left: number | null
+}
+export interface Waitlist {
+  turn: WaitTurn | null
+  whatsapp_consent: boolean
+}
+/** Either a treatment, or the booking that gives a place at the front. */
+export interface JoinWaitlist {
+  treatment?: string
+  city?: string | null
+  university_id?: number
+  booking_id?: number
+  whatsapp_consent?: boolean
+}
+
+export async function fetchWaitlist(): Promise<Waitlist> {
+  return (await unwrap(api.GET('/app/v1/patient/waitlist'))) as unknown as Waitlist
+}
+
+export async function joinWaitlist(body: JoinWaitlist): Promise<Waitlist> {
+  return (await unwrap(
+    api.POST('/app/v1/patient/waitlist', { body: body as Required<JoinWaitlist> }),
+  )) as unknown as Waitlist
+}
+
+const entry = (id: number) => ({ params: { path: { entry: id } } })
+
+export async function confirmTurn(id: number): Promise<void> {
+  await unwrap(api.POST('/app/v1/patient/waitlist/{entry}/confirm', entry(id)))
+}
+
+/** Leaves the list, or gives an offered seat to the next patient. */
+export async function leaveWaitlist(id: number): Promise<void> {
+  await unwrap(api.DELETE('/app/v1/patient/waitlist/{entry}', entry(id)))
 }
 
 export type ReportType =

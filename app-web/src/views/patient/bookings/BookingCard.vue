@@ -16,8 +16,13 @@ import IconClose from '@/assets/figma/close.svg?component'
 import IconFlag from '@/assets/figma/flag.svg?component'
 import IconHeart from '@/assets/figma/heart.svg?component'
 
-const props = defineProps<{ booking: PatientBooking; cancellationsLeft: number; limit: number }>()
-defineEmits<{ cancel: []; report: [] }>()
+const props = defineProps<{
+  booking: PatientBooking
+  cancellationsLeft: number
+  limit: number
+  queueing?: boolean
+}>()
+defineEmits<{ cancel: []; report: []; queueFirst: [] }>()
 
 const tones: Record<BookingStatus, PillTone> = {
   pending: 'warn',
@@ -101,6 +106,16 @@ const cancelled = computed(() =>
       :to="{ name: 'patient-doctors' }"
     >
       {{ $t('myBookings.findAnother') }}
+    </AppButton>
+    <AppButton
+      v-if="booking.can_queue_first"
+      block
+      size="sm"
+      variant="secondary"
+      :loading="queueing"
+      @click="$emit('queueFirst')"
+    >
+      {{ $t('waitlist.first') }}
     </AppButton>
     <AppButton
       v-if="booking.can_report"

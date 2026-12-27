@@ -143,7 +143,7 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertExactJson([
                 'pending_verifications' => 1, 'open_reports' => 1, 'open_fraud_alerts' => 1,
-                'batches_to_export' => 1, 'overdue_offices' => 1,
+                'batches_to_export' => 1, 'overdue_offices' => 1, 'open_contacts' => 0,
             ]);
     }
 

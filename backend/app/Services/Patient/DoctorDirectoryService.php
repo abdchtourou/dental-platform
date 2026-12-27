@@ -7,6 +7,9 @@ use App\Models\Student;
 use App\Models\Task;
 use App\Models\TaskImage;
 use App\Models\University;
+use App\Models\WaitlistEntry;
+use App\Models\Course;
+use App\Models\CourseTaskDefinition;
 use App\Support\AppError;
 use App\Support\Pagination;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,6 +21,7 @@ use Illuminate\Support\Collection;
  *   visible TASK   = status open AND seats_remaining > 0 AND its subscription is usable
  *                    (course chosen, expires_at in the future, held = false, course not completed)
  *   seats_remaining = required_patients - bookings holding a seat (Booking::scopeHoldingSeat)
+ *                     - seats offered to waiting patients (WaitlistEntry::scopeHoldingSeat)
  *   visible DOCTOR = student verified AND card_visibility = true AND >= 1 visible task
  *
  * Output is built field by field: never phone, email, university number, device,
@@ -69,20 +73,40 @@ class DoctorDirectoryService
 
     private function seatsInUseSubquery(): Builder
     {
-        return Booking::query()->selectRaw('count(*)')->holdingSeat()->whereColumn('bookings.task_id', 'tasks.id');
+        $offers = WaitlistEntry::query()->selectRaw('count(*)')->holdingSeat()->whereColumn('waitlist_entries.task_id', 'tasks.id');
+
+        return Booking::query()->selectRaw("count(*) + ({$offers->toSql()})", $offers->getBindings())
+            ->holdingSeat()->whereColumn('bookings.task_id', 'tasks.id');
     }
 
+    /** Is there a seat to book right now? */
+    public function hasSeat(string $treatment, ?string $city, ?int $universityId): bool
+    {
+        return $this->visibleTasks($treatment)
+            ->when($city !== null, fn ($q) => $q->whereIn('vst.university_id', University::select('id')->where('city', $city)))
+            ->when($universityId !== null, fn ($q) => $q->where('vst.university_id', $universityId))
+            ->exists();
+    }
+
+    /** Every treatment of an active course, with or without a free seat. @return list<string> */
+    public function treatments(): array
+    {
+        return CourseTaskDefinition::query()->whereIn('course_id', Course::select('id')->where('is_active', true))
+            ->distinct()->orderBy('task_name')->pluck('task_name')->all();
+    }
+
+    /** Everything that is taught, not only what is free now: a patient can wait for a treatment without seats. */
     public function filters(): array
     {
         $universities = University::query()
-            ->whereIn('id', $this->visibleTasks()->select('vst.university_id'))
+            ->whereIn('id', Course::select('university_id')->where('is_active', true))
             ->orderBy('name')
             ->get(['id', 'name', 'city']);
 
         return [
             'cities' => $universities->pluck('city')->unique()->sort()->values()->all(),
             'universities' => $universities->map->only(['id', 'name', 'city'])->values()->all(),
-            'treatments' => $this->visibleTasks()->distinct()->orderBy('vd.task_name')->pluck('vd.task_name')->all(),
+            'treatments' => $this->treatments(),
         ];
     }
 

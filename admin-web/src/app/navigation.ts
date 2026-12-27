@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { CalendarClock, CalendarRange } from 'lucide-vue-next'
+import { CalendarClock, CalendarRange, MessageCircle } from 'lucide-vue-next'
 import type { Permission } from '@/stores/session'
 import IconHome from '@/assets/figma/nav-home.svg?component'
 import IconUniversities from '@/assets/figma/nav-universities.svg?component'
@@ -12,8 +12,9 @@ import IconPatients from '@/assets/figma/nav-patients.svg?component'
 import IconActivationLog from '@/assets/figma/nav-activation-log.svg?component'
 import IconAdmins from '@/assets/figma/nav-admins.svg?component'
 
-/** Keys of GET /admin/nav-badges shown as sidebar badges (the three drawn in Figma frame 01). */
-export type BadgeKey = 'pending_verifications' | 'open_reports' | 'open_fraud_alerts'
+/** Keys of GET /admin/nav-badges shown as sidebar badges (three drawn in Figma frame 01, plus the contacts). */
+export type BadgeKey =
+  'pending_verifications' | 'open_reports' | 'open_fraud_alerts' | 'open_contacts'
 
 export interface NavItem {
   routeName: string
@@ -88,6 +89,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: IconPatients,
         permission: 'read',
         badge: 'open_reports',
+      },
+      {
+        // Not in Figma: asked for by the notes of the launch design (FE-28).
+        routeName: 'contacts',
+        labelKey: 'nav.contacts',
+        icon: MessageCircle,
+        permission: 'contacts.handle',
+        badge: 'open_contacts',
       },
     ],
   },

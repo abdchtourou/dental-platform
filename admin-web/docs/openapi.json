@@ -1233,6 +1233,150 @@
                 ]
             }
         },
+        "/admin/contacts": {
+            "get": {
+                "operationId": "contact.index",
+                "tags": [
+                    "Admin: Contact"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page_size",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "open",
+                                "done"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "new_booking",
+                                "seat_offered",
+                                "booking_answered"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContactList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "adminBearer": []
+                    }
+                ]
+            }
+        },
+        "/admin/contacts/{contact}/done": {
+            "post": {
+                "operationId": "contact.done",
+                "tags": [
+                    "Admin: Contact"
+                ],
+                "parameters": [
+                    {
+                        "name": "contact",
+                        "in": "path",
+                        "required": true,
+                        "description": "The contact ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Contact"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "adminBearer": []
+                    }
+                ]
+            }
+        },
         "/admin/courses/{course}": {
             "put": {
                 "operationId": "course.update",
@@ -1713,7 +1857,7 @@
         },
         "/admin/logout": {
             "post": {
-                "operationId": "auth.session.logout_46",
+                "operationId": "auth.session.logout_50",
                 "summary": "Revokes the token used for this request",
                 "tags": [
                     "Admin: Session"
@@ -1754,7 +1898,7 @@
         },
         "/admin/logout-all": {
             "post": {
-                "operationId": "auth.session.logoutAll_47",
+                "operationId": "auth.session.logoutAll_51",
                 "summary": "Revokes every token of this user (all devices)",
                 "tags": [
                     "Admin: Session"
@@ -3697,7 +3841,7 @@
                 ]
             },
             "put": {
-                "operationId": "admin.university.update_103",
+                "operationId": "admin.university.update_109",
                 "tags": [
                     "Admin: University"
                 ],
@@ -3784,7 +3928,7 @@
                 ]
             },
             "patch": {
-                "operationId": "admin.university.update_104",
+                "operationId": "admin.university.update_110",
                 "tags": [
                     "Admin: University"
                 ],
@@ -4682,7 +4826,11 @@
                                 "type": "object",
                                 "properties": {
                                     "serial": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "A typed card needs its secret code only; the QR holds both.",
                                         "maxLength": 64
                                     },
                                     "code": {
@@ -4700,6 +4848,13 @@
                                         "type": "string",
                                         "maxLength": 191
                                     },
+                                    "course_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Optional: the course the card opens."
+                                    },
                                     "platform": {
                                         "type": [
                                             "string",
@@ -4714,7 +4869,6 @@
                                     }
                                 },
                                 "required": [
-                                    "serial",
                                     "code",
                                     "method",
                                     "device_id"
@@ -4754,8 +4908,14 @@
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
-                                                    "id": {
+                                                    "subscription_id": {
                                                         "type": "integer"
+                                                    },
+                                                    "course_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     },
                                                     "expires_at": {
                                                         "type": "string"
@@ -4774,7 +4934,8 @@
                                             "course_count": 1,
                                             "credits": [
                                                 {
-                                                    "id": 5,
+                                                    "subscription_id": 5,
+                                                    "course_id": null,
                                                     "expires_at": "2027-05-24T10:00:00.000000Z"
                                                 }
                                             ]
@@ -4805,7 +4966,7 @@
                         "studentBearer": []
                     }
                 ],
-                "description": "The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code. Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 CODE_INVALID / BATCH_DISABLED / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after)."
+                "description": "The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code; the serial is then optional. Optional course_id: opens that course with the card in the same step (422 course_not_available / 409 course_already_held leave the card unused). Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 CODE_INVALID / BATCH_DISABLED / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after)."
             }
         },
         "/app/v1/bookings": {
@@ -5400,14 +5561,28 @@
                                                                 },
                                                                 "patients_per_task": {
                                                                     "type": "integer"
+                                                                },
+                                                                "waiting_patients": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
                                                                 }
                                                             },
                                                             "required": [
                                                                 "id",
                                                                 "task_name",
-                                                                "patients_per_task"
+                                                                "patients_per_task",
+                                                                "waiting_patients"
                                                             ]
                                                         }
+                                                    },
+                                                    "waiting_patients": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Each patient waits for one treatment, so the sum counts nobody twice."
                                                     },
                                                     "already_picked": {
                                                         "type": "boolean"
@@ -5420,6 +5595,7 @@
                                                     "academic_year_label",
                                                     "description",
                                                     "templates",
+                                                    "waiting_patients",
                                                     "already_picked"
                                                 ]
                                             }
@@ -5577,6 +5753,9 @@
                                                     },
                                                     "patients_per_task": {
                                                         "type": "integer"
+                                                    },
+                                                    "waiting_patients": {
+                                                        "type": "integer"
                                                     }
                                                 }
                                             }
@@ -5605,7 +5784,8 @@
                                                 {
                                                     "id": 3,
                                                     "task_name": "حشوة كومبوزيت",
-                                                    "patients_per_task": 3
+                                                    "patients_per_task": 3,
+                                                    "waiting_patients": 7
                                                 }
                                             ]
                                         }
@@ -5889,6 +6069,9 @@
                                         },
                                         "can_report": {
                                             "type": "boolean"
+                                        },
+                                        "can_queue_first": {
+                                            "type": "boolean"
                                         }
                                     }
                                 },
@@ -5918,7 +6101,8 @@
                                                 "phone": null
                                             },
                                             "can_cancel": true,
-                                            "can_report": false
+                                            "can_report": false,
+                                            "can_queue_first": false
                                         }
                                     }
                                 }
@@ -6892,6 +7076,525 @@
                 ]
             }
         },
+        "/app/v1/patient/waitlist": {
+            "get": {
+                "operationId": "waitlist.show",
+                "tags": [
+                    "Patient app: Waitlist"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "turn": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "treatment": {
+                                                    "type": "string"
+                                                },
+                                                "city": {
+                                                    "type": "string"
+                                                },
+                                                "university": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "priority": {
+                                                    "type": "boolean"
+                                                },
+                                                "doctor": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "full_name": {
+                                                            "type": "string"
+                                                        },
+                                                        "university": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "offer_expires_at": {
+                                                    "type": "string"
+                                                },
+                                                "seconds_left": {
+                                                    "type": "integer"
+                                                },
+                                                "created_at": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "whatsapp_consent": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                },
+                                "examples": {
+                                    "offered": {
+                                        "value": {
+                                            "turn": {
+                                                "id": 5,
+                                                "status": "offered",
+                                                "treatment": "معالجة لبية",
+                                                "city": "حمص",
+                                                "university": null,
+                                                "priority": false,
+                                                "doctor": {
+                                                    "id": 3,
+                                                    "full_name": "سلمى خوري",
+                                                    "university": "جامعة البعث"
+                                                },
+                                                "offer_expires_at": "2026-11-26T10:00:00.000000Z",
+                                                "seconds_left": 82800,
+                                                "created_at": "2026-11-24T10:00:00.000000Z"
+                                            },
+                                            "whatsapp_consent": true
+                                        }
+                                    },
+                                    "none": {
+                                        "value": {
+                                            "turn": null,
+                                            "whatsapp_consent": false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "patientBearer": []
+                    }
+                ],
+                "description": "The turn to show, or null. `offer_expires_at` is null until the team has contacted the patient. `whatsapp_consent`: already given."
+            },
+            "post": {
+                "operationId": "waitlist.store",
+                "summary": "Either a treatment (with an optional city / university), or `booking_id` for a place at the front",
+                "tags": [
+                    "Patient app: Waitlist"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "treatment": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "city": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "university_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "booking_id": {
+                                        "type": "integer"
+                                    },
+                                    "whatsapp_consent": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            },
+                            "example": {
+                                "treatment": "معالجة لبية",
+                                "city": "حمص",
+                                "whatsapp_consent": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "turn": {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "doctor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "offer_expires_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "seconds_left": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "treatment": {
+                                                    "type": "string"
+                                                },
+                                                "city": {
+                                                    "type": "string"
+                                                },
+                                                "university": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "priority": {
+                                                    "type": "boolean"
+                                                },
+                                                "created_at": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "whatsapp_consent": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                },
+                                "examples": {
+                                    "waiting": {
+                                        "value": {
+                                            "turn": {
+                                                "status": "waiting",
+                                                "doctor": null,
+                                                "offer_expires_at": null,
+                                                "seconds_left": null,
+                                                "id": 5,
+                                                "treatment": "معالجة لبية",
+                                                "city": "حمص",
+                                                "university": null,
+                                                "priority": false,
+                                                "created_at": "2026-11-24T10:00:00.000000Z"
+                                            },
+                                            "whatsapp_consent": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "patientBearer": []
+                    }
+                ],
+                "description": "Send `treatment` (with an optional city / university_id), or `booking_id` of a rejected or expired booking whose `can_queue_first` is true for a place at the front. Errors: 422 whatsapp_consent_required, treatment_unknown, medical_profile_required; 403 booking_blocked; 409 already_waiting, active_booking_exists, seats_available, queue_first_unavailable."
+            }
+        },
+        "/app/v1/patient/waitlist/{entry}": {
+            "delete": {
+                "operationId": "waitlist.destroy",
+                "tags": [
+                    "Patient app: Waitlist"
+                ],
+                "parameters": [
+                    {
+                        "name": "entry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "turn": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "whatsapp_consent": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                },
+                                "examples": {
+                                    "left": {
+                                        "value": {
+                                            "turn": null,
+                                            "whatsapp_consent": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "patientBearer": []
+                    }
+                ],
+                "description": "Leave the list, or give the offered seat to the next patient. Not a cancellation. Errors: 409 turn_ended."
+            }
+        },
+        "/app/v1/patient/waitlist/{entry}/confirm": {
+            "post": {
+                "operationId": "waitlist.confirm",
+                "tags": [
+                    "Patient app: Waitlist"
+                ],
+                "parameters": [
+                    {
+                        "name": "entry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "status": {
+                                            "type": "string"
+                                        },
+                                        "status_label": {
+                                            "type": "string"
+                                        },
+                                        "task": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "task_name": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "created_at": {
+                                            "type": "string"
+                                        },
+                                        "expires_at": {
+                                            "type": "string"
+                                        },
+                                        "seconds_left": {
+                                            "type": "integer"
+                                        },
+                                        "responded_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "rejection_reason": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "cancelled_by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "cancellation_reason": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "cancelled_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "doctor": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "full_name": {
+                                                    "type": "string"
+                                                },
+                                                "university": {
+                                                    "type": "string"
+                                                },
+                                                "city": {
+                                                    "type": "string"
+                                                },
+                                                "phone": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "can_cancel": {
+                                            "type": "boolean"
+                                        },
+                                        "can_report": {
+                                            "type": "boolean"
+                                        },
+                                        "can_queue_first": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                },
+                                "examples": {
+                                    "pending": {
+                                        "value": {
+                                            "id": 21,
+                                            "status": "pending",
+                                            "status_label": "بانتظار رد الطالب",
+                                            "task": {
+                                                "id": 2,
+                                                "task_name": "حشوة كومبوزيت"
+                                            },
+                                            "created_at": "2026-11-25T10:00:00.000000Z",
+                                            "expires_at": "2026-11-27T10:00:00.000000Z",
+                                            "seconds_left": 172800,
+                                            "responded_at": null,
+                                            "rejection_reason": null,
+                                            "cancelled_by": null,
+                                            "cancellation_reason": null,
+                                            "cancelled_at": null,
+                                            "doctor": {
+                                                "id": 3,
+                                                "full_name": "ليلى درويش",
+                                                "university": "جامعة حلب",
+                                                "city": "حلب",
+                                                "phone": null
+                                            },
+                                            "can_cancel": true,
+                                            "can_report": false,
+                                            "can_queue_first": false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "patientBearer": []
+                    }
+                ],
+                "description": "The offered seat becomes a pending booking. Errors: 409 offer_expired, offer_withdrawn, offer_not_open, active_booking_exists."
+            }
+        },
         "/app/v1/subscriptions": {
             "get": {
                 "operationId": "subscription.index",
@@ -7224,6 +7927,9 @@
                                         "status": {
                                             "type": "string"
                                         },
+                                        "waiting_patients": {
+                                            "type": "integer"
+                                        },
                                         "images": {
                                             "type": "array",
                                             "items": {
@@ -7256,6 +7962,7 @@
                                             "pending_count": 0,
                                             "seats_remaining": 2,
                                             "status": "open",
+                                            "waiting_patients": 7,
                                             "images": [
                                                 {
                                                     "id": 4,
@@ -7369,6 +8076,12 @@
                                         "status": {
                                             "type": "string"
                                         },
+                                        "waiting_patients": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
                                         "images": {
                                             "type": "array",
                                             "items": {
@@ -7406,6 +8119,7 @@
                                         "pending_count",
                                         "seats_remaining",
                                         "status",
+                                        "waiting_patients",
                                         "images",
                                         "created_at"
                                     ]
@@ -7580,6 +8294,12 @@
                                         "status": {
                                             "type": "string"
                                         },
+                                        "waiting_patients": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
                                         "images": {
                                             "type": "array",
                                             "items": {
@@ -7617,6 +8337,7 @@
                                         "pending_count",
                                         "seats_remaining",
                                         "status",
+                                        "waiting_patients",
                                         "images",
                                         "created_at"
                                     ]
@@ -7710,6 +8431,12 @@
                                         "status": {
                                             "type": "string"
                                         },
+                                        "waiting_patients": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
                                         "images": {
                                             "type": "array",
                                             "items": {
@@ -7747,6 +8474,7 @@
                                         "pending_count",
                                         "seats_remaining",
                                         "status",
+                                        "waiting_patients",
                                         "images",
                                         "created_at"
                                     ]
@@ -8120,7 +8848,7 @@
         },
         "/patient/logout": {
             "post": {
-                "operationId": "auth.session.logout_40",
+                "operationId": "auth.session.logout_44",
                 "summary": "Revokes the token used for this request",
                 "tags": [
                     "Patient app: Session"
@@ -8177,7 +8905,7 @@
         },
         "/patient/logout-all": {
             "post": {
-                "operationId": "auth.session.logoutAll_41",
+                "operationId": "auth.session.logoutAll_45",
                 "summary": "Revokes every token of this user (all devices)",
                 "tags": [
                     "Patient app: Session"
@@ -8380,6 +9108,20 @@
                                         "type": "string",
                                         "maxLength": 100
                                     },
+                                    "heard_from": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "class_group",
+                                            "friend",
+                                            "social_media",
+                                            "university",
+                                            "other",
+                                            null
+                                        ]
+                                    },
                                     "other_conditions_note": {
                                         "type": [
                                             "string",
@@ -8405,7 +9147,8 @@
                                 "phone": "0988000333",
                                 "email": "huda@example.com",
                                 "password": "password1",
-                                "city": "دمشق"
+                                "city": "دمشق",
+                                "heard_from": "friend"
                             }
                         }
                     }
@@ -8944,6 +9687,20 @@
                                         "type": "string",
                                         "minLength": 8,
                                         "maxLength": 255
+                                    },
+                                    "heard_from": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "class_group",
+                                            "friend",
+                                            "social_media",
+                                            "university",
+                                            "other",
+                                            null
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -8963,7 +9720,8 @@
                                 "academic_year": "5th",
                                 "phone": "0999000111",
                                 "email": "sara@example.com",
-                                "password": "password1"
+                                "password": "password1",
+                                "heard_from": "friend"
                             }
                         }
                     }
@@ -12012,6 +12770,21 @@
                     "university_number": {
                         "type": "string"
                     },
+                    "heard_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "class_group",
+                            "friend",
+                            "social_media",
+                            "university",
+                            "other",
+                            null
+                        ],
+                        "description": "Optional answer at sign-up"
+                    },
                     "eligibility_status": {
                         "type": "string",
                         "enum": [
@@ -12245,6 +13018,7 @@
                     "academic_year",
                     "academic_year_label",
                     "university_number",
+                    "heard_from",
                     "eligibility_status",
                     "student_verified",
                     "rejection_reason",
@@ -12908,7 +13682,7 @@
                     },
                     "serial_input": {
                         "type": "string",
-                        "description": "Serial as typed/scanned (never the code)"
+                        "description": "Serial as typed/scanned (never the code); empty when only a wrong code was typed"
                     },
                     "card_serial": {
                         "type": [
@@ -13353,6 +14127,10 @@
                     "overdue_offices": {
                         "type": "integer",
                         "minimum": 0
+                    },
+                    "open_contacts": {
+                        "type": "integer",
+                        "minimum": 0
                     }
                 },
                 "required": [
@@ -13360,7 +14138,182 @@
                     "open_reports",
                     "open_fraud_alerts",
                     "batches_to_export",
-                    "overdue_offices"
+                    "overdue_offices",
+                    "open_contacts"
+                ]
+            },
+            "Contact": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "new_booking",
+                            "seat_offered",
+                            "booking_answered"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "open",
+                            "done"
+                        ]
+                    },
+                    "recipient": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "enum": [
+                                    "patient",
+                                    "student"
+                                ]
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "full_name": {
+                                "type": "string"
+                            },
+                            "phone": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "type",
+                            "id",
+                            "full_name",
+                            "phone"
+                        ]
+                    },
+                    "treatment": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "doctor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "booking_status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "pending",
+                            "accepted",
+                            "done",
+                            "rejected",
+                            "cancelled",
+                            "expired",
+                            null
+                        ]
+                    },
+                    "offer_status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "waiting",
+                            "offered",
+                            "confirmed",
+                            "left",
+                            "lapsed",
+                            null
+                        ]
+                    },
+                    "offer_expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "whatsapp_consent": {
+                        "type": "boolean"
+                    },
+                    "whatsapp_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "done_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "done_by": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/IdFullName"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "status",
+                    "recipient",
+                    "treatment",
+                    "doctor",
+                    "booking_status",
+                    "offer_status",
+                    "offer_expires_at",
+                    "whatsapp_consent",
+                    "whatsapp_url",
+                    "message",
+                    "created_at",
+                    "done_at",
+                    "done_by"
+                ]
+            },
+            "ContactList": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Contact"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PageMeta"
+                    },
+                    "open_count": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta",
+                    "open_count"
                 ]
             },
             "NeedsActionItem": {
@@ -13650,6 +14603,7 @@
                     "active_booking_exists",
                     "alert_already_reviewed",
                     "already_verified",
+                    "already_waiting",
                     "batch_already_exported",
                     "batch_secrets_missing",
                     "booking_blocked",
@@ -13660,6 +14614,8 @@
                     "card_visibility_unchanged",
                     "commission_not_below_price",
                     "conflict",
+                    "contact_already_done",
+                    "contact_not_needed",
                     "course_already_chosen",
                     "course_already_held",
                     "course_count_too_high",
@@ -13706,16 +14662,21 @@
                     "no_office",
                     "not_found",
                     "not_verified",
+                    "offer_expired",
+                    "offer_not_open",
+                    "offer_withdrawn",
                     "office_not_in_university",
                     "office_required",
                     "password_unchanged",
                     "prefix_locked",
+                    "queue_first_unavailable",
                     "receipt_already_used",
                     "report_already_open",
                     "report_closed",
                     "required_patients_below_seats",
                     "required_patients_out_of_range",
                     "same_university",
+                    "seats_available",
                     "self_approval_forbidden",
                     "serial_space_exhausted",
                     "server_error",
@@ -13737,13 +14698,16 @@
                     "too_many_attempts",
                     "too_many_images",
                     "too_many_requests",
+                    "treatment_unknown",
+                    "turn_ended",
                     "unauthenticated",
                     "university_has_no_tiers",
                     "university_in_use",
                     "unprocessable",
                     "validation_failed",
                     "verification_already_decided",
-                    "verification_pending"
+                    "verification_pending",
+                    "whatsapp_consent_required"
                 ],
                 "x-enumDescriptions": {
                     "BATCH_DISABLED": "هذه البطاقة موقوفة ولا يمكن تفعيلها.",
@@ -13760,6 +14724,7 @@
                     "active_booking_exists": "لديك حجز نشط بالفعل. يمكنك الحجز مجدداً بعد انتهائه أو إلغائه.",
                     "alert_already_reviewed": "تمت مراجعة هذا التنبيه مسبقاً.",
                     "already_verified": "حسابك موثّق بالفعل.",
+                    "already_waiting": "لديك دور محفوظ بالفعل. تجده في «حجوزاتي».",
                     "batch_already_exported": "صُدّرت الدفعة :code مسبقاً بتاريخ :date. لا تُصدَّر الرموز مرتين: إن فُقد الملف أوقف الدفعة وأنشئ دفعة جديدة.",
                     "batch_secrets_missing": "رموز الدفعة :code غير متوفرة. أوقف الدفعة وأنشئ دفعة جديدة.",
                     "booking_blocked": "لا يمكنك الحجز حالياً بسبب تكرار الإلغاء هذا الشهر. يمكنك الحجز مجدداً بدءاً من :until.",
@@ -13770,6 +14735,8 @@
                     "card_visibility_unchanged": "بطاقة الطالب ظاهرة للمرضى بالفعل. / بطاقة الطالب مخفية عن المرضى بالفعل.",
                     "commission_not_below_price": "يجب أن تكون عمولة المكتب أقل من السعر.",
                     "conflict": "لا يمكن تنفيذ هذا الإجراء في الحالة الحالية.",
+                    "contact_already_done": "سجّل زميل آخر التواصل مع هذا الشخص.",
+                    "contact_not_needed": "لم يعد هذا التواصل لازماً.",
                     "course_already_chosen": "تم اختيار مقرر لهذا الرصيد مسبقاً ولا يمكن تغييره.",
                     "course_already_held": "لدى الطالب رصيد ساري لهذا المقرر.",
                     "course_count_too_high": "عدد المقررات لا يمكن أن يتجاوز عدد مقررات الجامعة (:available).",
@@ -13816,16 +14783,21 @@
                     "no_office": "لا يوجد مكتب لجامعة :university بعد. أضف مكتباً ثم سلّم الدفعة.",
                     "not_found": "العنصر المطلوب غير موجود.",
                     "not_verified": "يجب توثيق حسابك قبل استخدام هذه الميزة.",
+                    "offer_expired": "انتهت مهلة تأكيد المقعد، فانتقل لمن بعدك.",
+                    "offer_not_open": "لا يوجد مقعد محجوز لك في هذا الدور الآن.",
+                    "offer_withdrawn": "لم يعد هذا المقعد متاحاً. دورك محفوظ ونتواصل معك حين يتوفر مقعد آخر.",
                     "office_not_in_university": "هذا المكتب لا يتبع جامعة الدفعة.",
                     "office_required": "اختر المكتب الذي يستلم هذه الدفعة.",
                     "password_unchanged": "يجب أن تختلف كلمة المرور الجديدة عن الحالية.",
                     "prefix_locked": "لا يمكن تغيير البادئة بعد إنشاء أول دفعة.",
+                    "queue_first_unavailable": "لا يمكن حفظ دور في أول القائمة لهذا الحجز.",
                     "receipt_already_used": "الإيصال :receipt مسجّل مسبقاً كدفعة.",
                     "report_already_open": "لديك بلاغ مفتوح على هذا الحجز بالفعل.",
                     "report_closed": "هذا البلاغ مغلق بالفعل.",
-                    "required_patients_below_seats": "لا يمكن أن يقل عدد المرضى عن عدد الحجوزات الحالية (:seats).",
+                    "required_patients_below_seats": "لا يمكن أن يقل عدد المرضى عن عدد المقاعد المحجوزة حالياً (:seats).",
                     "required_patients_out_of_range": "عدد المرضى يجب أن يكون بين 1 و :max.",
                     "same_university": "الطالب مسجّل في هذه الجامعة بالفعل.",
+                    "seats_available": "توفر مقعد لهذا العلاج الآن. يمكنك حجزه مباشرة من البحث.",
                     "self_approval_forbidden": "يجب أن يعتمد الدفعة الكبيرة مستخدم غير الذي أنشأها.",
                     "serial_space_exhausted": "بقي :left رقم تسلسلي فقط للبادئة :prefix.",
                     "server_error": "حدث خطأ في الخادم. يرجى المحاولة لاحقاً.",
@@ -13847,13 +14819,16 @@
                     "too_many_attempts": "محاولات دخول خاطئة كثيرة. يرجى المحاولة بعد :seconds ثانية.",
                     "too_many_images": "الحد الأقصى :max صور لكل حالة.",
                     "too_many_requests": "طلبات كثيرة. يرجى المحاولة بعد :seconds ثانية.",
+                    "treatment_unknown": "هذا العلاج غير متاح في الجامعات المسجّلة.",
+                    "turn_ended": "هذا الدور لم يعد قائماً.",
                     "unauthenticated": "يرجى تسجيل الدخول للمتابعة.",
                     "university_has_no_tiers": "أضف فئة بطاقات لهذه الجامعة قبل إنشاء الدفعات.",
                     "university_in_use": "لا يمكن حذف جامعة لديها مقررات أو طلاب أو فئات أو مكاتب أو دفعات.",
                     "unprocessable": "تعذّر تنفيذ الطلب. يرجى مراجعة البيانات المدخلة.",
                     "validation_failed": "Invalid input: see errors{field: [messages]}",
                     "verification_already_decided": "تم البت في هذا الطلب مسبقاً بتاريخ :date.",
-                    "verification_pending": "لديك طلب توثيق بانتظار المراجعة."
+                    "verification_pending": "لديك طلب توثيق بانتظار المراجعة.",
+                    "whatsapp_consent_required": "يلزم أن توافق على التواصل بواتساب لحفظ دورك."
                 }
             }
         },
@@ -14152,6 +15127,9 @@
             "name": "Admin: CardTier"
         },
         {
+            "name": "Admin: Contact"
+        },
+        {
             "name": "Admin: Course"
         },
         {
@@ -14237,6 +15215,9 @@
         },
         {
             "name": "Patient app: Session"
+        },
+        {
+            "name": "Patient app: Waitlist"
         }
     ],
     "x-tagGroups": [
@@ -14249,6 +15230,7 @@
                 "Admin: Batch",
                 "Admin: Card",
                 "Admin: CardTier",
+                "Admin: Contact",
                 "Admin: Course",
                 "Admin: Dashboard",
                 "Admin: Mfa",
@@ -14287,7 +15269,8 @@
                 "Patient app: Doctor",
                 "Patient app: Me",
                 "Patient app: Profile",
-                "Patient app: Session"
+                "Patient app: Session",
+                "Patient app: Waitlist"
             ]
         }
     ]

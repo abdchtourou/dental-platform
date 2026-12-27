@@ -8,6 +8,7 @@ use App\Models\Subscription;
 use App\Models\Task;
 use App\Models\TaskImage;
 use App\Services\Booking\CourseProgressService;
+use App\Services\Waitlist\WaitlistService;
 use App\Support\AppError;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -24,6 +25,7 @@ class StudentTaskService
         protected TaskImageProcessor $images,
         protected CourseProgressService $progress,
         protected StudentCreditService $credits,
+        protected WaitlistService $waitlist,
     ) {}
 
     /**
@@ -68,6 +70,7 @@ class StudentTaskService
 
                 $task->syncStatus();
                 $this->progress->sync($subscription);
+                $this->waitlist->offerOn($task); // patients may be waiting for it already
 
                 return $task;
             });
@@ -106,6 +109,7 @@ class StudentTaskService
 
             $task->syncStatus();
             $this->progress->sync($task->subscription);
+            $this->waitlist->offerOn($task);
         });
 
         return $this->payload($taskId);
@@ -127,6 +131,7 @@ class StudentTaskService
             $paths = $task->images()->pluck('path')->all();
             $task->images()->delete();
             $subscription = $task->subscription;
+            $this->waitlist->withdrawAll($task);
             $task->delete();
             $this->progress->sync($subscription);
 
@@ -227,9 +232,9 @@ class StudentTaskService
     {
         $task = Task::whereKey($taskId)
             ->withSeatCounts()
-            ->with(['definition:id,task_name,patients_per_task', 'images'])
+            ->with(['definition:id,task_name,patients_per_task', 'images', 'subscription.student.university'])
             ->firstOrFail();
 
-        return StudentCreditService::taskPayload($task);
+        return StudentCreditService::taskPayload($task, $this->waitlist->waitingByTreatment($task->subscription->student->university));
     }
 }

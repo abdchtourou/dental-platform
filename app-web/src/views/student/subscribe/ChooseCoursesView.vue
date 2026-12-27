@@ -83,8 +83,8 @@ function submit() {
   <template v-else-if="!credits.length && !confirm.isPending.value && !confirm.isSuccess.value">
     <EmptyState :message="$t('choose.noCredits')">
       <template #action>
-        <AppButton size="sm" :to="{ name: 'student-subscribe' }">
-          {{ $t('subscribe.scan') }}
+        <AppButton size="sm" :to="{ name: 'student-courses' }">
+          {{ $t('home.openWithCard') }}
         </AppButton>
       </template>
     </EmptyState>

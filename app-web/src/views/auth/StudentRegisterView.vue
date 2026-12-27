@@ -4,6 +4,7 @@
  * the account exists, so the student goes on to the home page, which asks for the document again.
  * Not in the frames but needed by the API: the password and the kind of document.
  */
+import type { HeardFrom } from '@/lib/heardFrom'
 import { computed, nextTick, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
@@ -24,6 +25,7 @@ import { useCountdown } from '@/composables/useCountdown'
 import FormField from '@/components/ui/FormField.vue'
 import TextInput from '@/components/ui/TextInput.vue'
 import SelectInput from '@/components/ui/SelectInput.vue'
+import HeardFromField from '@/components/auth/HeardFromField.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import NoteBox from '@/components/ui/NoteBox.vue'
 import FigmaIcon from '@/components/ui/FigmaIcon.vue'
@@ -60,6 +62,7 @@ const form = reactive({
   email: '',
   password: '',
 })
+const heardFrom = ref<HeardFrom>()
 const documentType = ref<DocumentType>('university_card')
 const file = ref<File | null>(null)
 
@@ -107,6 +110,7 @@ async function submit() {
       phone: toLatinDigits(form.phone.trim()),
       email: form.email.trim(),
       password: form.password,
+      heard_from: heardFrom.value,
     })
   } catch (e) {
     busy.value = false
@@ -272,6 +276,7 @@ async function submit() {
               :aria-describedby="describedBy"
             />
           </FormField>
+          <HeardFromField v-model="heardFrom" />
           <div class="flex flex-col gap-3.5 sm:col-span-2">
             <DocumentFields
               v-model:type="documentType"

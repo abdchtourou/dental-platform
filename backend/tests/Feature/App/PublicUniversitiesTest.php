@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\App;
 
+use App\Models\Student;
 use App\Models\University;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\BuildsAppData;
@@ -32,9 +33,13 @@ class PublicUniversitiesTest extends TestCase
         $id = $this->getJson('/api/app/v1/universities')->assertOk()->json('data.0.id');
         $year = $this->getJson('/api/app/v1/academic-years')->assertOk()->json('data.0.code');
 
-        $this->postJson('/api/student/register', [
+        $body = [
             'full_name' => 'سارة حداد', 'university_number' => '20214012', 'university_id' => $id,
             'academic_year' => $year, 'phone' => '0999000111', 'email' => 'sara@test.local', 'password' => 'password1',
-        ])->assertCreated()->assertJsonPath('student.university.id', $id);
+        ];
+        $this->postJson('/api/student/register', $body + ['heard_from' => 'tv'])->assertStatus(422)->assertJsonValidationErrors('heard_from');
+        $this->postJson('/api/student/register', $body)->assertCreated()->assertJsonPath('student.university.id', $id);
+        $this->postJson('/api/student/register', ['email' => 'b@test.local', 'heard_from' => 'class_group'] + $body)->assertCreated();
+        $this->assertSame([null, 'class_group'], Student::orderBy('id')->pluck('heard_from')->all());
     }
 }

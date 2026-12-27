@@ -39,8 +39,8 @@ const meta = (item: CourseTask) =>
   <SkeletonList v-else-if="pending" />
   <EmptyState v-else-if="!courses.length" :message="$t('tasks.none')">
     <template #action>
-      <AppButton size="sm" :to="{ name: 'student-subscribe' }">{{
-        $t('subscribe.scan')
+      <AppButton size="sm" :to="{ name: 'student-courses' }">{{
+        $t('home.openWithCard')
       }}</AppButton>
     </template>
   </EmptyState>

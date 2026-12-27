@@ -9,7 +9,9 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/vue-query'
 import { fetchDoctors, type DoctorSearch } from '@/api/patient'
 import { lastSearch } from '@/composables/useDoctor'
 import { usePatientBookings } from '@/composables/usePatientBookings'
+import { turnTitle, useWaitlist } from '@/composables/useWaitlist'
 import { counted } from '@/lib/plural'
+import { t } from '@/i18n'
 import AppButton from '@/components/ui/AppButton.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import ListRow from '@/components/ui/ListRow.vue'
@@ -19,13 +21,15 @@ import StateArt from '@/components/ui/StateArt.vue'
 import TopBar from '@/components/ui/TopBar.vue'
 import DoctorCard from './DoctorCard.vue'
 import DoctorFilters from './DoctorFilters.vue'
+import NoSeats from './NoSeats.vue'
 import ArtSearch from '@/assets/figma/art-search.svg?component'
 import IconCalendar from '@/assets/figma/calendar.svg?component'
 import IconClock from '@/assets/figma/clock.svg?component'
 
 const route = useRoute()
 const router = useRouter()
-const { active: activeBooking } = usePatientBookings()
+const { query: bookings, active: activeBooking } = usePatientBookings()
+const { query: waitlist, standing } = useWaitlist()
 
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
 const search = computed<DoctorSearch>(() => {
@@ -79,6 +83,24 @@ const doctors = useInfiniteQuery({
 })
 const results = computed(() => doctors.data.value?.pages.flatMap((page) => page.data) ?? [])
 const total = computed(() => doctors.data.value?.pages[0]?.meta.total ?? 0)
+
+/** The treatment that has no free seat. A search by name is about one student, not about a treatment. */
+const missing = computed(() => {
+  const { treatment, q } = search.value
+  return treatment && !q ? { ...search.value, treatment } : null
+})
+const canWait = computed(
+  () => !!bookings.data.value && !!waitlist.data.value && !activeBooking.value && !standing.value,
+)
+const status = computed(() => {
+  const count = counted('doctors', total.value)
+  return missing.value && !results.value.length
+    ? t('waitlist.none.status', {
+        count,
+        what: turnTitle({ treatment: missing.value.treatment, city: missing.value.city ?? null }),
+      })
+    : `${count} · ${t('doctors.only')}`
+})
 </script>
 
 <template>
@@ -89,6 +111,14 @@ const total = computed(() => doctors.data.value?.pages[0]?.meta.total ?? 0)
     :icon="activeBooking.status === 'pending' ? IconClock : IconCalendar"
     :title="$t(`doctors.booked.${activeBooking.status}`)"
     :meta="`${activeBooking.task.task_name} · ${activeBooking.doctor.full_name}`"
+    :to="{ name: 'patient-bookings' }"
+  />
+  <ListRow
+    v-else-if="standing"
+    :tone="standing.status === 'offered' ? 'warn' : 'plain'"
+    :icon="IconClock"
+    :title="$t(`waitlist.row.${standing.status}`)"
+    :meta="turnTitle(standing)"
     :to="{ name: 'patient-bookings' }"
   />
   <SearchInput v-model="typed" :label="$t('doctors.search')" />
@@ -103,10 +133,11 @@ const total = computed(() => doctors.data.value?.pages[0]?.meta.total ?? 0)
   <SkeletonList v-else-if="doctors.isPending.value" kind="card" />
   <template v-else>
     <p role="status" class="type-supporting text-secondary">
-      {{ counted('doctors', total) }} · {{ $t('doctors.only') }}
+      {{ status }}
     </p>
+    <NoSeats v-if="!results.length && missing" :search="missing" :can-wait="canWait" />
     <StateArt
-      v-if="!results.length"
+      v-else-if="!results.length"
       :art="ArtSearch"
       :title="$t('doctors.empty.title')"
       :body="$t(filtered ? 'doctors.empty.filtered' : 'doctors.empty.none')"

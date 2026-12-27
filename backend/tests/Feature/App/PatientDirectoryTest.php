@@ -198,8 +198,12 @@ class PatientDirectoryTest extends TestCase
         $filters = $this->getJson('/api/app/v1/patient/filters')->assertOk()->json();
         $this->assertSame(['Aleppo', 'Damascus'], $filters['cities']);
         $this->assertSame(['Aleppo University', 'Damascus University'], array_column($filters['universities'], 'name'));
-        $this->assertSame(['Composite filling', 'Extraction', 'Root canal'], $filters['treatments']);
-        $this->assertNotContains('Homs', $filters['cities'], 'hidden doctors give no filter values');
+        $this->assertSame(['Composite filling', 'Extraction', 'Root canal', 'Scaling'], $filters['treatments']);
+        $this->assertNotContains('Homs', $filters['cities'], 'a city without an active course is no choice');
+
+        // What is taught stays a choice without free seats: the patient can wait for it.
+        \App\Models\Task::query()->update(['required_patients' => 0]);
+        $this->assertSame($filters, $this->getJson('/api/app/v1/patient/filters')->json());
     }
 
     public function test_pagination(): void

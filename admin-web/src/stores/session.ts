@@ -25,6 +25,7 @@ export type Permission =
   | 'students.change_university'
   | 'students.card_visibility'
   | 'reports.handle'
+  | 'contacts.handle'
   | 'fraud.review'
   | 'cards.lookup'
   | 'task_images.remove'

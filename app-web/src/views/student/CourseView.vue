@@ -8,6 +8,7 @@ import { useSessionStore } from '@/stores/session'
 import { useStudentStatus } from '@/composables/useStudentStatus'
 import { useFreeCourse } from '@/composables/useFreeCourse'
 import { counted } from '@/lib/plural'
+import { waitingLabel } from '@/lib/waiting'
 import { t } from '@/i18n'
 import ActionBar from '@/components/ui/ActionBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -19,7 +20,6 @@ import ListRow from '@/components/ui/ListRow.vue'
 import NoteBox from '@/components/ui/NoteBox.vue'
 import SkeletonList from '@/components/ui/SkeletonList.vue'
 import TopBar from '@/components/ui/TopBar.vue'
-import IconQr from '@/assets/figma/qr.svg?component'
 import IconTooth from '@/assets/figma/tooth.svg?component'
 
 const route = useRoute()
@@ -72,7 +72,7 @@ const cap = (n: number) =>
           :key="task.id"
           :icon="IconTooth"
           :title="task.task_name"
-          :meta="cap(task.patients_per_task)"
+          :meta="`${cap(task.patients_per_task)} · ${waitingLabel(task.waiting_patients, 'task')}`"
         />
       </section>
     </div>
@@ -96,9 +96,8 @@ const cap = (n: number) =>
         {{ $t('subscribe.choose') }}
       </AppButton>
       <template v-else>
-        <AppButton block :to="{ name: 'student-subscribe' }">
-          <template #icon><FigmaIcon :icon="IconQr" /></template>
-          {{ $t('course.subscribe') }}
+        <AppButton block :to="{ name: 'student-subscribe', query: { course: course.id } }">
+          {{ $t('course.openWithCard') }}
         </AppButton>
         <p class="text-center type-supporting text-secondary">{{ $t('course.after') }}</p>
       </template>

@@ -42,7 +42,8 @@ class Task extends Model
 
     /**
      * Adds seats_in_use (Booking::scopeHoldingSeat), filled_count and pending_count
-     * (pending and not past expires_at): one sub-select each, no N+1.
+     * (pending and not past expires_at): one sub-select each, no N+1. For the student's own pages: a seat
+     * offered to a waiting patient is not counted, the student hears of it once the patient confirms.
      */
     public function scopeWithSeatCounts(Builder $query): Builder
     {
@@ -53,10 +54,15 @@ class Task extends Model
         ]);
     }
 
-    /** Bookings holding a seat right now (Booking::scopeHoldingSeat). */
+    public function offers()
+    {
+        return $this->hasMany(WaitlistEntry::class);
+    }
+
+    /** Bookings holding a seat right now, and seats offered to waiting patients. */
     public function seatsInUse(): int
     {
-        return $this->bookings()->holdingSeat()->count();
+        return $this->bookings()->holdingSeat()->count() + $this->offers()->holdingSeat()->count();
     }
 
     public function seatsRemaining(?int $seatsInUse = null): int

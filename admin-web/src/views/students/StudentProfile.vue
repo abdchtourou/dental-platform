@@ -185,6 +185,12 @@ const visibilityError = computed(() =>
       <dd class="text-end type-mono-field text-primary">
         <bdi dir="ltr">{{ s.phone }}</bdi>
       </dd>
+      <template v-if="s.heard_from">
+        <dt class="type-supporting text-muted">{{ t('students.profile.fields.heardFrom') }}</dt>
+        <dd class="text-end type-label text-primary">
+          {{ label('students.heardFrom', s.heard_from) }}
+        </dd>
+      </template>
       <dt class="type-supporting text-muted">{{ t('students.profile.fields.device') }}</dt>
       <dd class="text-end text-primary">
         <bdi v-if="s.device_id" dir="ltr" class="type-mono-field">{{

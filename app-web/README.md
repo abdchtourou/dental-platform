@@ -14,7 +14,7 @@ npm run dev        # http://localhost:5175  (/api is proxied to :8000)
 ```
 
 To open it on a phone on the same Wi-Fi: `npm run dev -- --host`, then the Network address it prints.
-The browser allows the camera (card QR scan) only over HTTPS or on localhost.
+Cards are opened by typing their code; scanning with the camera is postponed (launch design).
 
 | Command             | What it does                                                         |
 | ------------------- | -------------------------------------------------------------------- |

@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Models\Batch;
 use App\Models\Card;
+use App\Models\ContactTask;
 use App\Models\FraudAlert;
 use App\Models\LedgerEntry;
 use App\Models\Office;
@@ -34,6 +35,7 @@ class DashboardService
             'open_fraud_alerts' => FraudAlert::where('status', 'open')->count(),
             'batches_to_export' => Batch::where('state', Batch::GENERATED)->count(),
             'overdue_offices' => $this->offices->applyOverdue(Office::query())->count(),
+            'open_contacts' => ContactTask::where('status', ContactTask::OPEN)->count(),
         ];
     }
 

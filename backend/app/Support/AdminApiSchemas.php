@@ -388,6 +388,7 @@ final class AdminApiSchemas
             'StudentDetail' => self::obj([
                 'id' => self::int(), 'full_name' => self::str(), 'email' => self::str(), 'phone' => self::str(),
                 'university' => self::nullable($idName), 'academic_year' => self::str(), 'academic_year_label' => self::str(), 'university_number' => self::str(),
+                'heard_from' => self::nullable(self::enum(config('signup.heard_from'), 'Optional answer at sign-up')),
                 'eligibility_status' => self::enum(['pending', 'verified', 'rejected']), 'student_verified' => self::bool(),
                 'rejection_reason' => self::nullable(self::str()),
                 'device_id' => self::nullable(self::str()),
@@ -464,7 +465,7 @@ final class AdminApiSchemas
             // monitoring
             'ActivationAttempt' => self::obj([
                 'id' => self::int(), 'at' => self::nullable(self::dt()), 'student' => self::nullable($idFullName),
-                'serial_input' => self::str('Serial as typed/scanned (never the code)'), 'card_serial' => self::nullable(self::str()),
+                'serial_input' => self::str('Serial as typed/scanned (never the code); empty when only a wrong code was typed'), 'card_serial' => self::nullable(self::str()),
                 'method' => self::enum(['qr', 'manual']), 'success' => self::bool(),
                 'failure_code' => self::nullable(self::str('Activation failure code: CODE_INVALID, RATE_LIMITED, NOT_VERIFIED, MANUAL_ENTRY_BLOCKED, BATCH_NOT_DELIVERED, BATCH_DISABLED, UNIVERSITY_WRONG, PAUSED_UNIVERSITY, EXPIRED, USED_ALREADY')),
                 'device_id' => self::nullable(self::str()),
@@ -478,8 +479,21 @@ final class AdminApiSchemas
             // dashboard
             'NavBadges' => self::obj([
                 'pending_verifications' => self::count(), 'open_reports' => self::count(), 'open_fraud_alerts' => self::count(),
-                'batches_to_export' => self::count(), 'overdue_offices' => self::count(),
+                'batches_to_export' => self::count(), 'overdue_offices' => self::count(), 'open_contacts' => self::count(),
             ]),
+
+            // whom the team writes to on WhatsApp
+            'Contact' => self::obj([
+                'id' => self::int(), 'kind' => self::enum(\App\Models\ContactTask::KINDS), 'status' => self::enum(['open', 'done']),
+                'recipient' => self::obj(['type' => self::enum(['patient', 'student']), 'id' => self::int(), 'full_name' => self::str(), 'phone' => self::str()]),
+                'treatment' => self::nullable(self::str()), 'doctor' => self::nullable(self::str()),
+                'booking_status' => self::nullable(self::enum(\App\Models\Booking::STATUSES)),
+                'offer_status' => self::nullable(self::enum(\App\Models\WaitlistEntry::STATUSES)),
+                'offer_expires_at' => self::nullable(self::dt()),
+                'whatsapp_consent' => self::bool(), 'whatsapp_url' => self::nullable(self::str()), 'message' => self::str(),
+                'created_at' => self::nullable(self::dt()), 'done_at' => self::nullable(self::dt()), 'done_by' => self::nullable($idFullName),
+            ]),
+            'ContactList' => self::page('Contact', ['open_count' => self::count()]),
             'NeedsActionItem' => self::obj([
                 'key' => self::enum(['pending_verifications', 'batches_to_export', 'batches_to_deliver', 'open_reports', 'open_fraud_alerts', 'overdue_offices'], 'Stable identifier'),
                 'label' => self::str('Arabic'),
@@ -594,6 +608,8 @@ final class AdminApiSchemas
         'patch /admin/admins/{admin}' => ['responses' => [200 => 'AdminUpdated']],
         'post /admin/admins/{admin}/mfa/reset' => ['responses' => [200 => 'MfaReset']],
 
+        'get /admin/contacts' => ['responses' => [200 => 'ContactList']],
+        'post /admin/contacts/{contact}/done' => ['responses' => [200 => 'Contact']],
         'get /admin/nav-badges' => ['responses' => [200 => 'NavBadges']],
         'get /admin/dashboard' => ['responses' => [200 => 'Dashboard']],
     ];

@@ -7842,6 +7842,194 @@
       },
       {
         "v": 1,
+        "name": "Waiting list and contacts (docs/waitlist_rules.md)",
+        "folders": [],
+        "requests": [
+          {
+            "v": "1",
+            "name": "My turn",
+            "endpoint": "<<base_url>>/api/app/v1/patient/waitlist",
+            "method": "GET",
+            "params": [],
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "active": true
+              }
+            ],
+            "auth": {
+              "authType": "bearer",
+              "authActive": true,
+              "token": "<<patient_token>>"
+            },
+            "preRequestScript": "",
+            "testScript": "pw.test(\"HTTP 200\", () => { pw.expect(pw.response.status).toBe(200); });",
+            "body": {
+              "contentType": null,
+              "body": null
+            }
+          },
+          {
+            "v": "1",
+            "name": "✗ 422 Take a turn – no WhatsApp consent",
+            "endpoint": "<<base_url>>/api/app/v1/patient/waitlist",
+            "method": "POST",
+            "params": [],
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "active": true
+              }
+            ],
+            "auth": {
+              "authType": "bearer",
+              "authActive": true,
+              "token": "<<patient_token>>"
+            },
+            "preRequestScript": "",
+            "testScript": "pw.test(\"HTTP 422\", () => { pw.expect(pw.response.status).toBe(422); });\npw.test(\"code whatsapp_consent_required\", () => { pw.expect(pw.response.body.code).toBe(\"whatsapp_consent_required\"); });",
+            "body": {
+              "contentType": "application/json",
+              "body": "{\n  \"treatment\": \"معالجة لبية\",\n  \"city\": \"حمص\",\n  \"whatsapp_consent\": false\n}"
+            }
+          },
+          {
+            "v": "1",
+            "name": "✗ 404 Confirm – not my turn",
+            "endpoint": "<<base_url>>/api/app/v1/patient/waitlist/999999/confirm",
+            "method": "POST",
+            "params": [],
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "active": true
+              }
+            ],
+            "auth": {
+              "authType": "bearer",
+              "authActive": true,
+              "token": "<<patient_token>>"
+            },
+            "preRequestScript": "",
+            "testScript": "pw.test(\"HTTP 404\", () => { pw.expect(pw.response.status).toBe(404); });\npw.test(\"code not_found\", () => { pw.expect(pw.response.body.code).toBe(\"not_found\"); });",
+            "body": {
+              "contentType": "application/json",
+              "body": "{}"
+            }
+          },
+          {
+            "v": "1",
+            "name": "✗ 404 Leave – not my turn",
+            "endpoint": "<<base_url>>/api/app/v1/patient/waitlist/999999",
+            "method": "DELETE",
+            "params": [],
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "active": true
+              }
+            ],
+            "auth": {
+              "authType": "bearer",
+              "authActive": true,
+              "token": "<<patient_token>>"
+            },
+            "preRequestScript": "",
+            "testScript": "pw.test(\"HTTP 404\", () => { pw.expect(pw.response.status).toBe(404); });\npw.test(\"code not_found\", () => { pw.expect(pw.response.body.code).toBe(\"not_found\"); });",
+            "body": {
+              "contentType": null,
+              "body": null
+            }
+          },
+          {
+            "v": "1",
+            "name": "Whom to contact (open_count)",
+            "endpoint": "<<base_url>>/api/admin/contacts",
+            "method": "GET",
+            "params": [
+              {
+                "key": "status",
+                "value": "open",
+                "active": true
+              }
+            ],
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "active": true
+              }
+            ],
+            "auth": {
+              "authType": "bearer",
+              "authActive": true,
+              "token": "<<support_token>>"
+            },
+            "preRequestScript": "",
+            "testScript": "if (pw.response.body.data.length) pw.env.set(\"contact_id\", String(pw.response.body.data[0].id));\npw.test(\"HTTP 200\", () => { pw.expect(pw.response.status).toBe(200); });",
+            "body": {
+              "contentType": null,
+              "body": null
+            }
+          },
+          {
+            "v": "1",
+            "name": "Mark contacted (starts the 24 hours of an offered seat)",
+            "endpoint": "<<base_url>>/api/admin/contacts/<<contact_id>>/done",
+            "method": "POST",
+            "params": [],
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "active": true
+              }
+            ],
+            "auth": {
+              "authType": "bearer",
+              "authActive": true,
+              "token": "<<support_token>>"
+            },
+            "preRequestScript": "",
+            "testScript": "pw.test(\"HTTP 200\", () => { pw.expect(pw.response.status).toBe(200); });",
+            "body": {
+              "contentType": "application/json",
+              "body": "{}"
+            }
+          },
+          {
+            "v": "1",
+            "name": "✗ 409 Mark contacted again",
+            "endpoint": "<<base_url>>/api/admin/contacts/<<contact_id>>/done",
+            "method": "POST",
+            "params": [],
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "active": true
+              }
+            ],
+            "auth": {
+              "authType": "bearer",
+              "authActive": true,
+              "token": "<<support_token>>"
+            },
+            "preRequestScript": "",
+            "testScript": "pw.test(\"HTTP 409\", () => { pw.expect(pw.response.status).toBe(409); });\npw.test(\"code contact_already_done\", () => { pw.expect(pw.response.body.code).toBe(\"contact_already_done\"); });",
+            "body": {
+              "contentType": "application/json",
+              "body": "{}"
+            }
+          }
+        ]
+      },
+      {
+        "v": 1,
         "name": "Photo moderation",
         "folders": [],
         "requests": [

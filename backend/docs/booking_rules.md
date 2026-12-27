@@ -36,6 +36,7 @@ done, rejected, cancelled, expired. Admins can't change bookings at all (hard ru
 ## Seat rules (one definition, used everywhere)
 
 - **Holds a seat** (`Booking::scopeHoldingSeat`): accepted or done, or pending with `expires_at > now`.
+- A seat **offered to a waiting patient** is taken too: `docs/waitlist_rules.md`.
 - **Active for the patient** (`Booking::scopeActiveForPatient`): accepted, or pending with `expires_at > now`.
   A patient may have one active booking at a time. done is finished, not active.
 - `seats_remaining = required_patients - bookings holding a seat` (patient directory, student task screens).

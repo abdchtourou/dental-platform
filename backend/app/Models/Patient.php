@@ -11,7 +11,7 @@ class Patient extends Authenticatable
 
     protected $fillable = [
         'full_name', 'age', 'gender', 'phone', 'email', 'password', 'city',
-        'other_conditions_note',
+        'other_conditions_note', 'heard_from',
         // booking_blocked_until and medical_profile_completed_at: forceFill() by their services only.
     ];
 
@@ -20,6 +20,7 @@ class Patient extends Authenticatable
     protected $casts = [
         'booking_blocked_until' => 'datetime',
         'medical_profile_completed_at' => 'datetime',
+        'whatsapp_consent_at' => 'datetime',
     ];
 
     public function medicalConditions()

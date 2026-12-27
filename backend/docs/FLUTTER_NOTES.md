@@ -41,7 +41,9 @@ shapes, error responses, the three token types). Locally you can browse it at `h
 1. Register → `eligibility_status: pending`. Upload an ID: `POST /app/v1/verification` (multipart).
    Until an admin approves, credits, courses, tasks and bookings answer **403 `not_verified`**. Poll
    `GET /app/v1/verification` (no push notifications yet).
-2. Activate a card: `POST /app/v1/activations`.
+2. Activate a card: `POST /app/v1/activations`. Web launch flow: `{code, method: "manual", device_id, course_id}`: the
+   secret code alone finds the card and opens that course; a card for several courses leaves the rest as credits.
+   Sign-up (student and patient) takes an optional `heard_from`: class_group, friend, social_media, university, other.
 3. Credits: `GET /app/v1/subscriptions` (`state`: unassigned, active, held, expired, completed). Pick a course
    once (irreversible): `POST /app/v1/subscriptions/{id}/course`. The courses offered are those of the student's
    university and academic year.

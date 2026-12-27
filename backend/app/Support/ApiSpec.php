@@ -370,16 +370,16 @@ class ApiSpec
             'responses' => [200 => ['universities' => ['data' => [['id' => 1, 'name' => 'جامعة دمشق', 'city' => 'دمشق']]]]],
         ],
         'post /student/register' => [
-            'request' => ['full_name' => 'سارة حداد', 'university_number' => '2021-05-1234', 'university_id' => 1, 'academic_year' => '5th', 'phone' => '0999000111', 'email' => 'sara@example.com', 'password' => 'password1'],
+            'request' => ['full_name' => 'سارة حداد', 'university_number' => '2021-05-1234', 'university_id' => 1, 'academic_year' => '5th', 'phone' => '0999000111', 'email' => 'sara@example.com', 'password' => 'password1', 'heard_from' => 'friend'],
             'responses' => [201 => ['created' => ['student' => ['id' => 8, 'full_name' => 'سارة حداد', 'email' => 'sara@example.com', 'phone' => '0999000111', 'university' => ['id' => 1, 'name' => 'جامعة دمشق', 'city' => 'دمشق'], 'academic_year' => '5th', 'academic_year_label' => 'السنة الخامسة', 'university_number' => '2021-05-1234', 'eligibility_status' => 'pending', 'rejection_reason' => null, 'card_visibility' => true, 'frozen_until' => null, 'created_at' => '2026-11-25T10:00:00.000000Z'], 'token' => '15|Ef…']]],
         ],
         'post /patient/register' => [
-            'request' => ['full_name' => 'هدى صالح', 'age' => 46, 'gender' => 'female', 'phone' => '0988000333', 'email' => 'huda@example.com', 'password' => 'password1', 'city' => 'دمشق'],
+            'request' => ['full_name' => 'هدى صالح', 'age' => 46, 'gender' => 'female', 'phone' => '0988000333', 'email' => 'huda@example.com', 'password' => 'password1', 'city' => 'دمشق', 'heard_from' => 'friend'],
         ],
         'post /app/v1/activations' => [
-            'description' => 'The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code. Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 CODE_INVALID / BATCH_DISABLED / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after).',
+            'description' => 'The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code; the serial is then optional. Optional course_id: opens that course with the card in the same step (422 course_not_available / 409 course_already_held leave the card unused). Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 CODE_INVALID / BATCH_DISABLED / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after).',
             'request' => ['serial' => 'DM-000123', 'code' => 'K7Q2…activation code', 'method' => 'qr', 'device_id' => 'b9f2c1e0-installation-id'],
-            'responses' => [201 => ['activated' => ['message' => 'تم تفعيل البطاقة بنجاح.', 'serial' => 'DM-000123', 'tier' => 'مقرر واحد', 'course_count' => 1, 'credits' => [['id' => 5, 'expires_at' => '2027-05-24T10:00:00.000000Z']]]]],
+            'responses' => [201 => ['activated' => ['message' => 'تم تفعيل البطاقة بنجاح.', 'serial' => 'DM-000123', 'tier' => 'مقرر واحد', 'course_count' => 1, 'credits' => [['subscription_id' => 5, 'course_id' => null, 'expires_at' => '2027-05-24T10:00:00.000000Z']]]]],
         ],
         'get /app/v1/subscriptions' => [
             'responses' => [200 => ['credits' => ['data' => [['id' => 5, 'source' => 'card', 'expires_at' => '2027-05-24T10:00:00.000000Z', 'expired' => false, 'held' => false, 'completed_at' => null, 'course' => ['id' => 1, 'name' => 'مداواة الأسنان', 'academic_year' => '5th', 'academic_year_label' => 'السنة الخامسة'], 'tasks_count' => 1, 'state' => 'active']]]]],
@@ -387,12 +387,12 @@ class ApiSpec
         'put /app/v1/free-course' => [
             'description' => 'Chooses the free course of the current term, or changes it until its first task is published. One per student per term, open until the term ends; the same course again answers the same subscription. 409: no_current_term, free_course_locked, course_already_held.',
             'request' => ['course_id' => 1],
-            'responses' => [200 => ['chosen' => ['id' => 6, 'source' => 'free', 'expires_at' => '2027-04-30T20:59:59.000000Z', 'expired' => false, 'held' => false, 'completed_at' => null, 'course' => ['id' => 1, 'name' => 'مداواة الأسنان', 'academic_year' => '5th', 'academic_year_label' => 'السنة الخامسة'], 'tasks_count' => 0, 'state' => 'active', 'tasks' => [], 'available_templates' => [['id' => 3, 'task_name' => 'حشوة كومبوزيت', 'patients_per_task' => 3]]]]],
+            'responses' => [200 => ['chosen' => ['id' => 6, 'source' => 'free', 'expires_at' => '2027-04-30T20:59:59.000000Z', 'expired' => false, 'held' => false, 'completed_at' => null, 'course' => ['id' => 1, 'name' => 'مداواة الأسنان', 'academic_year' => '5th', 'academic_year_label' => 'السنة الخامسة'], 'tasks_count' => 0, 'state' => 'active', 'tasks' => [], 'available_templates' => [['id' => 3, 'task_name' => 'حشوة كومبوزيت', 'patients_per_task' => 3, 'waiting_patients' => 7]]]]],
         ],
         'post /app/v1/subscriptions/{subscription}/tasks' => [
             'description' => 'multipart/form-data. Photos: JPEG/PNG/WebP by real content type, max 3 MB each, 5 per task; re-encoded (metadata removed, longest side 1600 px) and served publicly under random names.',
             'request' => ['definition_id' => 3, 'description' => 'حشوة صنف ثاني على رحى سفلية', 'required_patients' => 2, 'images[]' => '(binary)'],
-            'responses' => [201 => ['created' => ['id' => 9, 'definition_id' => 3, 'task_name' => 'حشوة كومبوزيت', 'description' => 'حشوة صنف ثاني على رحى سفلية', 'required_patients' => 2, 'max_patients' => 3, 'filled_patients' => 0, 'pending_count' => 0, 'seats_remaining' => 2, 'status' => 'open', 'images' => [['id' => 4, 'url' => 'https://api.example.com/storage/task-images/tasks/2f1c….jpg']], 'created_at' => '2026-11-25T10:00:00.000000Z']]],
+            'responses' => [201 => ['created' => ['id' => 9, 'definition_id' => 3, 'task_name' => 'حشوة كومبوزيت', 'description' => 'حشوة صنف ثاني على رحى سفلية', 'required_patients' => 2, 'max_patients' => 3, 'filled_patients' => 0, 'pending_count' => 0, 'seats_remaining' => 2, 'status' => 'open', 'waiting_patients' => 7, 'images' => [['id' => 4, 'url' => 'https://api.example.com/storage/task-images/tasks/2f1c….jpg']], 'created_at' => '2026-11-25T10:00:00.000000Z']]],
         ],
         'get /app/v1/patient/doctors' => [
             'responses' => [200 => ['page' => ['data' => [['id' => 3, 'full_name' => 'ليلى درويش', 'university' => ['id' => 2, 'name' => 'جامعة حلب', 'city' => 'حلب'], 'tasks' => [['id' => 2, 'task_name' => 'حشوة كومبوزيت', 'description' => '…', 'seats_remaining' => 2, 'image_url' => 'https://api.example.com/storage/task-images/tasks/a1….png']], 'tasks_count' => 2]], 'meta' => ['page' => 1, 'page_size' => 20, 'total' => 1, 'last_page' => 1]]]],
@@ -401,6 +401,23 @@ class ApiSpec
             'description' => 'Optional `Idempotency-Key` header: a retry with the same key returns the first answer. Errors: 403 booking_blocked, 422 medical_profile_required, 409 active_booking_exists, 404 task_not_found, 409 task_unavailable.',
             'request' => ['task_id' => 2],
             'responses' => [201 => ['pending' => self::BOOKING_PATIENT]],
+        ],
+        'get /app/v1/patient/waitlist' => [
+            'description' => 'The turn to show, or null. `offer_expires_at` is null until the team has contacted the patient. `whatsapp_consent`: already given.',
+            'responses' => [200 => ['offered' => self::TURN, 'none' => ['turn' => null, 'whatsapp_consent' => false]]],
+        ],
+        'post /app/v1/patient/waitlist' => [
+            'description' => 'Send `treatment` (with an optional city / university_id), or `booking_id` of a rejected or expired booking whose `can_queue_first` is true for a place at the front. Errors: 422 whatsapp_consent_required, treatment_unknown, medical_profile_required; 403 booking_blocked; 409 already_waiting, active_booking_exists, seats_available, queue_first_unavailable.',
+            'request' => ['treatment' => 'معالجة لبية', 'city' => 'حمص', 'whatsapp_consent' => true],
+            'responses' => [201 => ['waiting' => ['turn' => ['status' => 'waiting', 'doctor' => null, 'offer_expires_at' => null, 'seconds_left' => null] + self::TURN['turn'], 'whatsapp_consent' => true]]],
+        ],
+        'post /app/v1/patient/waitlist/{entry}/confirm' => [
+            'description' => 'The offered seat becomes a pending booking. Errors: 409 offer_expired, offer_withdrawn, offer_not_open, active_booking_exists.',
+            'responses' => [201 => ['pending' => self::BOOKING_PATIENT]],
+        ],
+        'delete /app/v1/patient/waitlist/{entry}' => [
+            'description' => 'Leave the list, or give the offered seat to the next patient. Not a cancellation. Errors: 409 turn_ended.',
+            'responses' => [200 => ['left' => ['turn' => null, 'whatsapp_consent' => true]]],
         ],
         'get /app/v1/bookings' => [
             'responses' => [200 => ['inbox' => ['data' => [self::BOOKING_STUDENT], 'meta' => ['page' => 1, 'page_size' => 20, 'total' => 1, 'last_page' => 1, 'counts' => ['pending' => 1, 'accepted' => 0, 'done' => 0, 'rejected' => 0, 'cancelled' => 0, 'expired' => 0]]]]],
@@ -416,7 +433,16 @@ class ApiSpec
         'created_at' => '2026-11-25T10:00:00.000000Z', 'expires_at' => '2026-11-27T10:00:00.000000Z', 'seconds_left' => 172800, 'responded_at' => null,
         'rejection_reason' => null, 'cancelled_by' => null, 'cancellation_reason' => null, 'cancelled_at' => null,
         'doctor' => ['id' => 3, 'full_name' => 'ليلى درويش', 'university' => 'جامعة حلب', 'city' => 'حلب', 'phone' => null],
-        'can_cancel' => true, 'can_report' => false,
+        'can_cancel' => true, 'can_report' => false, 'can_queue_first' => false,
+    ];
+
+    private const TURN = [
+        'turn' => [
+            'id' => 5, 'status' => 'offered', 'treatment' => 'معالجة لبية', 'city' => 'حمص', 'university' => null, 'priority' => false,
+            'doctor' => ['id' => 3, 'full_name' => 'سلمى خوري', 'university' => 'جامعة البعث'],
+            'offer_expires_at' => '2026-11-26T10:00:00.000000Z', 'seconds_left' => 82800, 'created_at' => '2026-11-24T10:00:00.000000Z',
+        ],
+        'whatsapp_consent' => true,
     ];
 
     private const BOOKING_STUDENT = [

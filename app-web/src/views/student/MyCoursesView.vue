@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * «موادي» (launch frames 12.3, 20): the student's open courses with their end date, then the other courses
- * of the year, which a card opens. The API gives no number of waiting patients, so it is not shown.
+ * of the year, which a card opens, with the number of patients waiting for their tasks.
  */
 import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
@@ -11,6 +11,7 @@ import { useFreeCourse } from '@/composables/useFreeCourse'
 import { courseSource } from '@/lib/courseSource'
 import { formatDate } from '@/lib/format'
 import { counted } from '@/lib/plural'
+import { waitingLabel } from '@/lib/waiting'
 import { t } from '@/i18n'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppPill, { type PillTone } from '@/components/ui/AppPill.vue'
@@ -120,7 +121,8 @@ const target = (id: number) =>
             </span>
           </div>
           <p class="type-supporting text-secondary">
-            {{ counted('tasks', course.templates.length) }}
+            {{ counted('tasks', course.templates.length) }} ·
+            {{ waitingLabel(course.waiting_patients, 'course') }}
           </p>
           <AppButton
             block
@@ -128,7 +130,11 @@ const target = (id: number) =>
             variant="secondary"
             class="mt-auto"
             :aria-describedby="`locked-${course.id}`"
-            :to="{ name: credits.length ? 'student-choose' : 'student-subscribe' }"
+            :to="
+              credits.length
+                ? { name: 'student-choose' }
+                : { name: 'student-subscribe', query: { course: course.id } }
+            "
           >
             {{ $t(credits.length ? 'myCourses.useCredit' : 'myCourses.openWithCard') }}
           </AppButton>

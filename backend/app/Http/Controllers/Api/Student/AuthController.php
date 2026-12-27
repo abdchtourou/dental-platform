@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Student\StudentAuthService;
 use App\Rules\NotSameAsEmail;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
@@ -21,6 +22,7 @@ class AuthController extends Controller
             'phone' => 'required|string|max:30',
             'email' => 'required|email|max:255|unique:students,email',
             'password' => ['required', 'string', 'min:8', 'max:255', new NotSameAsEmail($request->input('email'))],
+            'heard_from' => ['sometimes', 'nullable', Rule::in(config('signup.heard_from'))],
         ]);
 
         return response()->json($this->authService->register($validated), 201);

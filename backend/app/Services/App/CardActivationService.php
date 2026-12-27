@@ -8,6 +8,7 @@ use App\Exceptions\ApiException;
 use App\Models\ActivationAttempt;
 use App\Models\Batch;
 use App\Models\Card;
+use App\Models\Course;
 use App\Models\FraudAlert;
 use App\Models\LedgerEntry;
 use App\Models\Student;
@@ -32,6 +33,9 @@ use Illuminate\Support\Facades\DB;
  *   7 EXPIRED               only if cards.activation_deadline_days is set
  *   8 USED_ALREADY
  *
+ * A typed code (method=manual) may come without a serial: the code alone finds the card. With `course_id`
+ * the first credit of the card is spent on that course in the same transaction.
+ *
  * Never logs, audits or returns the code. activation_attempts.serial_input holds the serial only.
  */
 class CardActivationService
@@ -42,12 +46,14 @@ class CardActivationService
     public function __construct(
         protected CardCodeHasher $hasher,
         protected CardLookupService $cards,
+        protected StudentCreditService $credits,
     ) {}
 
-    /** @param array{serial: string, code: string, method: string, device_id: string, platform?: ?string} $input */
+    /** @param array{serial?: ?string, code: string, method: string, device_id: string, platform?: ?string, course_id?: ?int} $input */
     public function activate(Student $student, array $input, ?string $ip): ActivationResult
     {
-        $serial = $this->normalizeSerial($input['serial']);
+        $typedSerial = trim((string) ($input['serial'] ?? ''));
+        $serial = $typedSerial === '' ? null : $this->normalizeSerial($typedSerial);
         $method = $input['method'];
         $device = $input['device_id'];
         $matchedCardId = null;
@@ -56,9 +62,19 @@ class CardActivationService
 
         // The attempt row is written in the same transaction as the outcome. Failures are
         // returned (not thrown), so the transaction commits and the attempt is kept.
-        $result = DB::transaction(function () use ($student, $input, $serial, $method, $device, $ip, &$matchedCardId, &$counted, &$subscriptionIds) {
+        $result = DB::transaction(function () use ($student, $input, $typedSerial, $serial, $method, $device, $ip, &$matchedCardId, &$counted, &$subscriptionIds) {
             // One attempt at a time per student: the freeze count can't be raced past 5.
             $student = Student::whereKey($student->id)->lockForUpdate()->firstOrFail();
+
+            // Checked before the card is touched: a course that can't be opened must not use it up.
+            $course = isset($input['course_id']) && $student->eligibility_status === 'verified'
+                ? $this->credits->openableCourse($student, (int) $input['course_id'])
+                : null;
+
+            // Code only: a match gives the serial, so the log and the alerts work as for any other card.
+            if ($typedSerial === '') {
+                $serial = $this->serialOfCode($input['code']);
+            }
 
             $card = null;
             $result = $this->evaluate($student, $serial, $input['code'], $method, $device, $card);
@@ -68,7 +84,7 @@ class CardActivationService
             ActivationAttempt::forceCreate([
                 'student_id' => $student->id,
                 'card_id' => $matchedCardId,
-                'serial_input' => $serial ?? mb_substr(trim($input['serial']), 0, 32),
+                'serial_input' => $serial ?? mb_substr($typedSerial, 0, 32),
                 'method' => $method,
                 'success' => $result->success,
                 'failure_code' => $result->code,
@@ -79,7 +95,7 @@ class CardActivationService
             ]);
 
             if ($result->success) {
-                [$result, $subscriptionIds] = $this->complete($student, $card, $method, $device);
+                [$result, $subscriptionIds] = $this->complete($student, $card, $method, $device, $course);
             } else {
                 $this->afterFailure($student, $serial, $method, $device, $counted, $result);
             }
@@ -169,7 +185,7 @@ class CardActivationService
     // ---- success ------------------------------------------------------------------------
 
     /** @return array{0: ActivationResult, 1: list<int>} */
-    private function complete(Student $student, Card $card, string $method, string $device): array
+    private function complete(Student $student, Card $card, string $method, string $device, ?Course $course): array
     {
         $batch = $card->batch;
         $tier = $batch->tier;
@@ -180,12 +196,12 @@ class CardActivationService
         for ($i = 0; $i < (int) $tier->course_count; $i++) {
             $subscription = Subscription::create([
                 'student_id' => $student->id,
-                'course_id' => null, // the student picks the course later
+                'course_id' => $i === 0 ? $course?->id : null, // the others are picked later
                 'source' => Subscription::SOURCE_CARD,
                 'card_id' => $card->id,
                 'expires_at' => now()->addDays((int) $tier->validity_days),
             ]);
-            $credits[] = ['subscription_id' => $subscription->id, 'expires_at' => $subscription->expires_at];
+            $credits[] = ['subscription_id' => $subscription->id, 'course_id' => $subscription->course_id, 'expires_at' => $subscription->expires_at];
         }
 
         // Consignment offices owe us when a card is used; prepaid offices were charged at delivery.
@@ -349,6 +365,14 @@ class CardActivationService
     private function secondsUntil(Carbon $until): int
     {
         return max(1, (int) ceil(now()->diffInSeconds($until, false)));
+    }
+
+    /** Serial of the one card with this backup code. Null for no card, or (practically impossible) for several. */
+    private function serialOfCode(string $code): ?string
+    {
+        $serials = Card::where('backup_code_hash', $this->hasher->hash($code))->limit(2)->pluck('serial');
+
+        return $serials->count() === 1 ? $serials->first() : null;
     }
 
     private function normalizeSerial(string $input): ?string

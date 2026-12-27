@@ -21,6 +21,7 @@ class PatientAuthService
             'phone' => $data['phone'],
             'email' => TokenIssuer::normalizeEmail($data['email']),
             'password' => Hash::make($data['password']),
+            'heard_from' => $data['heard_from'] ?? null,
             'city' => $data['city'],
             'other_conditions_note' => $data['other_conditions_note'] ?? null,
         ]);

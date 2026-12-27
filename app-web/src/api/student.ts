@@ -55,9 +55,18 @@ export async function fetchSubscriptions() {
 
 /** Courses of the student's university and year. Verified students only (403 otherwise). */
 export async function fetchAvailableCourses() {
-  return (await unwrap(api.GET('/app/v1/courses/available'))).data
+  return (await unwrap(api.GET('/app/v1/courses/available'))).data as unknown as AvailableCourse[]
 }
-export type AvailableCourse = Awaited<ReturnType<typeof fetchAvailableCourses>>[number]
+/** `waiting_patients`: null means some, but fewer than five. */
+export interface AvailableCourse {
+  id: number
+  name: string
+  academic_year_label: string | null
+  description: string | null
+  templates: TaskTemplate[]
+  waiting_patients: number | null
+  already_picked: boolean
+}
 
 /** The free course of the running term. Answered before verification too. */
 export function fetchFreeCourse() {
@@ -77,16 +86,14 @@ export async function chooseFreeCourse(courseId: number): Promise<number> {
 export interface Activation {
   serial: string
   course_count: number
+  /** One per course of the card; the first has the chosen course. */
+  credits: { subscription_id: number; course_id: number | null; expires_at: string }[]
 }
 
 /** Every failure carries a code (USED_ALREADY, UNIVERSITY_WRONG …) and an Arabic message. */
-export async function activateCard(card: {
-  serial: string
-  code: string
-  method: 'qr' | 'manual'
-}): Promise<Activation> {
+export async function activateCard(card: { code: string; course_id: number }): Promise<Activation> {
   return (await unwrap(
-    api.POST('/app/v1/activations', { body: { ...card, device_id: deviceId() } }),
+    api.POST('/app/v1/activations', { body: { ...card, method: 'manual', device_id: deviceId() } }),
   )) as unknown as Activation
 }
 
@@ -121,6 +128,7 @@ export interface TaskTemplate {
   id: number
   task_name: string
   patients_per_task: number
+  waiting_patients: number | null
 }
 export type SubscriptionDetail = Subscription & {
   tasks: StudentTask[]

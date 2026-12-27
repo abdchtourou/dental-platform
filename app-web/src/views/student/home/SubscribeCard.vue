@@ -17,7 +17,7 @@ const props = defineProps<{ free: boolean; verified: boolean }>()
 const texts = computed(() => (props.free ? 'free.card' : 'home.start'))
 const icon = computed(() => (props.free ? IconTooth : IconQr))
 const steps = computed(() =>
-  props.free ? ['verify', 'choose', 'publish'] : ['buy', 'scratch', 'scan'],
+  props.free ? ['verify', 'choose', 'publish'] : ['buy', 'scratch', 'open'],
 )
 const locked = computed(() => props.free && !props.verified)
 </script>
@@ -51,10 +51,10 @@ const locked = computed(() => props.free && !props.verified)
       block
       variant="on-brand"
       :disabled="locked"
-      :to="{ name: free ? 'student-free' : 'student-subscribe' }"
+      :to="{ name: free ? 'student-free' : 'student-courses' }"
     >
       <template #icon><FigmaIcon :icon="locked ? IconLock : icon" /></template>
-      {{ $t(locked ? 'free.card.locked' : free ? 'free.choose' : 'home.scan') }}
+      {{ $t(locked ? 'free.card.locked' : free ? 'free.choose' : 'home.openWithCard') }}
     </AppButton>
   </section>
 </template>

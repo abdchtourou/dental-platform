@@ -22,6 +22,8 @@ use App\Http\Controllers\Api\App\ActivationController;
 use App\Http\Controllers\Api\App\BookingController as StudentBookingController;
 use App\Http\Controllers\Api\App\FreeCourseController;
 use App\Http\Controllers\Api\App\Patient\BookingController as PatientBookingController;
+use App\Http\Controllers\Api\App\Patient\WaitlistController as PatientWaitlistController;
+use App\Http\Controllers\Api\Admin\ContactController;
 use App\Http\Controllers\Api\App\Patient\DoctorController as PatientDoctorController;
 use App\Http\Controllers\Api\App\Patient\ProfileController as PatientProfileController;
 use App\Http\Controllers\Api\App\SubscriptionController;
@@ -90,7 +92,7 @@ Route::prefix('app/v1')->middleware(['auth:student', 'throttle:app'])->whereNumb
 /*
 | Patient app (guard: patient).
 */
-Route::prefix('app/v1/patient')->middleware(['auth:patient', 'throttle:app'])->whereNumber(['student', 'booking'])->group(function () {
+Route::prefix('app/v1/patient')->middleware(['auth:patient', 'throttle:app'])->whereNumber(['student', 'booking', 'entry'])->group(function () {
     Route::get('medical-conditions', [PatientProfileController::class, 'medicalConditions']);
     Route::get('profile', [PatientProfileController::class, 'show']);
     Route::put('profile', [PatientProfileController::class, 'update']);
@@ -104,6 +106,12 @@ Route::prefix('app/v1/patient')->middleware(['auth:patient', 'throttle:app'])->w
     Route::get('bookings/{booking}', [PatientBookingController::class, 'show']);
     Route::post('bookings/{booking}/cancel', [PatientBookingController::class, 'cancel']);
     Route::post('bookings/{booking}/report', [PatientBookingController::class, 'report']);
+
+    // Waiting list (docs/waitlist_rules.md)
+    Route::get('waitlist', [PatientWaitlistController::class, 'show']);
+    Route::post('waitlist', [PatientWaitlistController::class, 'store']);
+    Route::post('waitlist/{entry}/confirm', [PatientWaitlistController::class, 'confirm']);
+    Route::delete('waitlist/{entry}', [PatientWaitlistController::class, 'destroy']);
 });
 
 Route::prefix('patient')->group(function () {
@@ -186,6 +194,12 @@ Route::prefix('admin')->group(function () {
 
         // Activation log (card lookup permission: every role)
         Route::get('activation-attempts', [MonitoringController::class, 'activationAttempts'])->middleware('permission:cards.lookup');
+
+        // «بحاجة تواصل» (names and phones): every role
+        Route::middleware('permission:contacts.handle')->group(function () {
+            Route::get('contacts', [ContactController::class, 'index']);
+            Route::post('contacts/{contact}/done', [ContactController::class, 'done'])->whereNumber('contact');
+        });
 
         // Fraud review: super admin + auditor
         Route::post('fraud-alerts/{alert}/review', [MonitoringController::class, 'review'])->middleware('permission:fraud.review');

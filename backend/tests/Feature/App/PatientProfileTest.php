@@ -153,8 +153,9 @@ class PatientProfileTest extends TestCase
         $this->app['auth']->forgetGuards();
         $token = $this->postJson('/api/patient/register', [
             'full_name' => 'New', 'age' => 30, 'gender' => 'male', 'phone' => '0911', 'email' => 'new@test.local',
-            'password' => 'password1', 'city' => 'Damascus',
+            'password' => 'password1', 'city' => 'Damascus', 'heard_from' => 'friend',
         ])->assertCreated()->json('token');
+        $this->assertDatabaseHas('patients', ['email' => 'new@test.local', 'heard_from' => 'friend']);
 
         $this->withToken($token)->getJson('/api/app/v1/patient/profile')->assertOk()->assertJsonPath('email', 'new@test.local');
         $this->withToken($token)->getJson('/api/app/v1/subscriptions')->assertStatus(401);

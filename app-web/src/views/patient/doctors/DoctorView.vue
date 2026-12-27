@@ -61,7 +61,9 @@ function book(task: DoctorTask) {
         :university="doctor.data.value.university"
         :treatments="$t('doctor.dentistry')"
       />
-      <NoteBox>{{ $t('doctor.free') }}</NoteBox>
+      <NoteBox>
+        <strong class="font-bold">{{ $t('doctor.free') }}</strong> {{ $t('doctor.supervised') }}
+      </NoteBox>
     </section>
     <div class="flex min-w-0 flex-col gap-4">
       <h2 class="type-label-strong text-secondary">{{ $t('doctor.tasks') }}</h2>

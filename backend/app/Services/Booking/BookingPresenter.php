@@ -5,6 +5,7 @@ namespace App\Services\Booking;
 use App\Models\Booking;
 use App\Models\MedicalCondition;
 use App\Models\Patient;
+use App\Services\Waitlist\WaitlistService;
 use App\Support\Pagination;
 
 /**
@@ -14,7 +15,7 @@ use App\Support\Pagination;
  */
 class BookingPresenter
 {
-    public function __construct(protected PatientCancellations $cancellations) {}
+    public function __construct(protected PatientCancellations $cancellations, protected WaitlistService $waitlist) {}
 
     // ---- patient side ---------------------------------------------------------------------
 
@@ -26,7 +27,8 @@ class BookingPresenter
             ->when($params['status'] ?? null, fn ($q, $status) => $q->whereEffectiveStatus($status))
             ->orderByDesc('created_at')->orderByDesc('id');
 
-        $page = Pagination::paginate($query, $params, fn (Booking $b) => $this->forPatient($b));
+        $first = $this->waitlist->priorityBookingId($patient);
+        $page = Pagination::paginate($query, $params, fn (Booking $b) => $this->forPatient($b, $first));
         $page['meta']['cancellations_this_month'] = $this->cancellations->countFor($patient);
         $page['meta']['cancellation_limit'] = $this->cancellations->limit();
         $page['meta']['booking_blocked_until'] = $patient->booking_blocked_until?->isFuture() ? $patient->booking_blocked_until : null;
@@ -44,7 +46,8 @@ class BookingPresenter
         return ['task:id,definition_id', 'task.definition:id,task_name', 'student:id,full_name,phone,university_id', 'student.university:id,name,city'];
     }
 
-    public function forPatient(Booking $b): array
+    /** $queueFirst: the one booking that may give a place at the front (WaitlistService::priorityBookingId). */
+    public function forPatient(Booking $b, ?int $queueFirst = null): array
     {
         $status = $b->effectiveStatus();
 
@@ -58,6 +61,7 @@ class BookingPresenter
             ],
             'can_cancel' => in_array($status, [Booking::PENDING, Booking::ACCEPTED], true),
             'can_report' => in_array($status, [Booking::ACCEPTED, Booking::DONE], true),
+            'can_queue_first' => $b->id === $queueFirst,
         ];
     }
 

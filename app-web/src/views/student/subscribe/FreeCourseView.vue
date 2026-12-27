@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Choosing the free course of the term (launch frames 12.1, 12.2), or changing it before its first task
- * is published. `?course=` selects one in advance. The number of waiting patients is not in the API.
+ * is published. `?course=` selects one in advance.
  */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,6 +12,7 @@ import { useStudentStatus } from '@/composables/useStudentStatus'
 import { errorMessage } from '@/lib/errorMessage'
 import { formatDate } from '@/lib/format'
 import { counted } from '@/lib/plural'
+import { waitingLabel } from '@/lib/waiting'
 import ActionBar from '@/components/ui/ActionBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppSheet from '@/components/ui/AppSheet.vue'
@@ -141,7 +142,8 @@ const leaving = computed(() => choose.isPending.value || choose.isSuccess.value)
           <span class="min-w-0 flex-1">
             <span class="block type-notice-title text-primary">{{ item.name }}</span>
             <span class="block type-supporting text-muted">
-              {{ counted('tasks', item.templates.length) }}
+              {{ counted('tasks', item.templates.length) }} ·
+              {{ waitingLabel(item.waiting_patients, 'course') }}
             </span>
           </span>
         </label>

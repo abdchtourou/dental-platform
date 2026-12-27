@@ -31,6 +31,7 @@ class RoleMatrixTest extends TestCase
             'students.change_university' => ['students.change_university', true, true, true],
             'students.card_visibility' => ['students.card_visibility', true, true, false],
             'reports.handle' => ['reports.handle', true, true, true],
+            'contacts.handle' => ['contacts.handle', true, true, true],
             'fraud.review' => ['fraud.review', true, true, false],
             'cards.lookup' => ['cards.lookup', true, true, true],
             'task_images.remove' => ['task_images.remove', true, true, true],

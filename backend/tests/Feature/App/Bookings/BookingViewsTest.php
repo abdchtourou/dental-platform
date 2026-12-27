@@ -128,6 +128,7 @@ class BookingViewsTest extends TestCase
         $more = fn (int $n) => collect(range(1, $n))->each(fn () => $this->rawBooking($this->patientWithConditions(uniqid('p').'@test.local'), 'done'));
 
         $this->rawBooking($patient, 'done');
+        $this->rawBooking($patient, 'rejected'); // the newest one decides the place at the front: one more query
         $more(1);
         $studentFew = $count(fn () => $this->asDoctor()->getJson('/api/app/v1/bookings')->assertOk());
         $patientFew = $count(fn () => $this->asPatient($patient)->getJson('/api/app/v1/patient/bookings')->assertOk());

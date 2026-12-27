@@ -21,10 +21,13 @@ class ActivationController extends Controller
             $request->merge(['platform' => strtolower(trim($request->input('platform')))]);
         }
         $validated = $request->validate([
-            'serial' => 'required|string|max:64',
+            // A typed card needs its secret code only; the QR holds both.
+            'serial' => 'required_unless:method,manual|nullable|string|max:64',
             'code' => 'required|string|max:128',
             'method' => 'required|in:qr,manual',
             'device_id' => 'required|string|max:191',
+            // Optional: the course the card opens.
+            'course_id' => 'sometimes|nullable|integer',
             // Optional, for the admin activation log. Lower-cased before validation.
             'platform' => 'sometimes|nullable|in:android,ios',
         ]);

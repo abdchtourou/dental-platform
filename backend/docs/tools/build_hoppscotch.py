@@ -744,6 +744,23 @@ def session_chain(app, path, email, password, me_path):
         auth(var3, "GET", me_path, f"<<base_url>>/{me_path}", expect(401, "unauthenticated"), f"✗ 401 {app} – session 3 was revoked too"),
     ]
 
+PW, CT = "api/app/v1/patient/waitlist", "api/admin/contacts"
+waitlist = folder("Waiting list and contacts (docs/waitlist_rules.md)", [
+    req("My turn", "GET", "<<base_url>>/api/app/v1/patient/waitlist", PW, auth="patient_token", raw_url=True, test=expect(200)),
+    req("✗ 422 Take a turn – no WhatsApp consent", "POST", "<<base_url>>/api/app/v1/patient/waitlist", PW, auth="patient_token", raw_url=True,
+        body={"treatment": "معالجة لبية", "city": "حمص", "whatsapp_consent": False}, test=expect(422, "whatsapp_consent_required")),
+    req("✗ 404 Confirm – not my turn", "POST", "<<base_url>>/api/app/v1/patient/waitlist/999999/confirm", PW + "/{entry}/confirm", auth="patient_token",
+        raw_url=True, body={}, test=expect(404, "not_found")),
+    req("✗ 404 Leave – not my turn", "DELETE", "<<base_url>>/api/app/v1/patient/waitlist/999999", PW + "/{entry}", auth="patient_token",
+        raw_url=True, test=expect(404, "not_found")),
+    req("Whom to contact (open_count)", "GET", "/contacts", CT, auth="support_token", params={"status": "open"},
+        test='if (pw.response.body.data.length) pw.env.set("contact_id", String(pw.response.body.data[0].id));\n' + expect(200)),
+    req("Mark contacted (starts the 24 hours of an offered seat)", "POST", "/contacts/<<contact_id>>/done", CT + "/{contact}/done",
+        auth="support_token", body={}, test=expect(200)),
+    req("✗ 409 Mark contacted again", "POST", "/contacts/<<contact_id>>/done", CT + "/{contact}/done",
+        auth="support_token", body={}, test=expect(409, "contact_already_done")),
+])
+
 moderation = folder("Photo moderation", [
     req("✗ 422 Remove a task photo – reason missing", "DELETE", "/task-images/1", "api/admin/task-images/{taskImage}",
         auth="support_token", body={}, test=expect(422, "validation_failed")),
@@ -781,7 +798,7 @@ collection = [{
     "name": "Dental Platform API",
     "folders": [auth, universities, academic_years, terms, courses, tiers, offices, batches, cards, verifications, students, patients,
                 monitoring, panel_users, dashboard, student_app, student_tasks, patient_app,
-                patient_bookings, student_bookings, moderation, mfa, sessions],
+                patient_bookings, student_bookings, waitlist, moderation, mfa, sessions],
     "requests": [],
 }]
 
