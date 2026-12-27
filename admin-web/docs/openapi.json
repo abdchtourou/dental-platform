@@ -1713,7 +1713,7 @@
         },
         "/admin/logout": {
             "post": {
-                "operationId": "auth.session.logout_43",
+                "operationId": "auth.session.logout_46",
                 "summary": "Revokes the token used for this request",
                 "tags": [
                     "Admin: Session"
@@ -1754,7 +1754,7 @@
         },
         "/admin/logout-all": {
             "post": {
-                "operationId": "auth.session.logoutAll_44",
+                "operationId": "auth.session.logoutAll_47",
                 "summary": "Revokes every token of this user (all devices)",
                 "tags": [
                     "Admin: Session"
@@ -3270,6 +3270,152 @@
                 ]
             }
         },
+        "/admin/terms": {
+            "get": {
+                "operationId": "term.index",
+                "tags": [
+                    "Admin: Term"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TermList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "adminBearer": []
+                    }
+                ]
+            },
+            "post": {
+                "operationId": "term.store",
+                "tags": [
+                    "Admin: Term"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TermCreate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Term"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "adminBearer": []
+                    }
+                ]
+            }
+        },
+        "/admin/terms/{term}": {
+            "patch": {
+                "operationId": "term.update",
+                "tags": [
+                    "Admin: Term"
+                ],
+                "parameters": [
+                    {
+                        "name": "term",
+                        "in": "path",
+                        "required": true,
+                        "description": "The term ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TermUpdate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Term"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "adminBearer": []
+                    }
+                ]
+            }
+        },
         "/admin/tiers/{tier}": {
             "put": {
                 "operationId": "cardTier.update",
@@ -3359,7 +3505,7 @@
         },
         "/admin/universities": {
             "get": {
-                "operationId": "university.index",
+                "operationId": "admin.university.index",
                 "tags": [
                     "Admin: University"
                 ],
@@ -3551,7 +3697,7 @@
                 ]
             },
             "put": {
-                "operationId": "admin.university.update_97",
+                "operationId": "admin.university.update_103",
                 "tags": [
                     "Admin: University"
                 ],
@@ -3638,7 +3784,7 @@
                 ]
             },
             "patch": {
-                "operationId": "admin.university.update_98",
+                "operationId": "admin.university.update_104",
                 "tags": [
                     "Admin: University"
                 ],
@@ -5301,6 +5447,195 @@
                         "studentBearer": []
                     }
                 ]
+            }
+        },
+        "/app/v1/free-course": {
+            "get": {
+                "operationId": "freeCourse.show",
+                "tags": [
+                    "Student app: FreeCourse"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FreeCourseStatus"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "studentBearer": []
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "freeCourse.update",
+                "tags": [
+                    "Student app: FreeCourse"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "course_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "course_id"
+                                ]
+                            },
+                            "example": {
+                                "course_id": 1
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "source": {
+                                            "type": "string"
+                                        },
+                                        "expires_at": {
+                                            "type": "string"
+                                        },
+                                        "expired": {
+                                            "type": "boolean"
+                                        },
+                                        "held": {
+                                            "type": "boolean"
+                                        },
+                                        "completed_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "course": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "academic_year": {
+                                                    "type": "string"
+                                                },
+                                                "academic_year_label": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "tasks_count": {
+                                            "type": "integer"
+                                        },
+                                        "state": {
+                                            "type": "string"
+                                        },
+                                        "tasks": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "available_templates": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "task_name": {
+                                                        "type": "string"
+                                                    },
+                                                    "patients_per_task": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "examples": {
+                                    "chosen": {
+                                        "value": {
+                                            "id": 6,
+                                            "source": "free",
+                                            "expires_at": "2027-04-30T20:59:59.000000Z",
+                                            "expired": false,
+                                            "held": false,
+                                            "completed_at": null,
+                                            "course": {
+                                                "id": 1,
+                                                "name": "مداواة الأسنان",
+                                                "academic_year": "5th",
+                                                "academic_year_label": "السنة الخامسة"
+                                            },
+                                            "tasks_count": 0,
+                                            "state": "active",
+                                            "tasks": [],
+                                            "available_templates": [
+                                                {
+                                                    "id": 3,
+                                                    "task_name": "حشوة كومبوزيت",
+                                                    "patients_per_task": 3
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "studentBearer": []
+                    }
+                ],
+                "description": "Chooses the free course of the current term, or changes it until its first task is published. One per student per term, open until the term ends; the same course again answers the same subscription. 409: no_current_term, free_course_locked, course_already_held."
             }
         },
         "/app/v1/patient/bookings": {
@@ -7445,6 +7780,44 @@
                 ]
             }
         },
+        "/app/v1/universities": {
+            "get": {
+                "operationId": "university.index",
+                "tags": [
+                    "Student app: University"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicUniversityList"
+                                },
+                                "examples": {
+                                    "universities": {
+                                        "value": {
+                                            "data": [
+                                                {
+                                                    "id": 1,
+                                                    "name": "جامعة دمشق",
+                                                    "city": "دمشق"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [],
+                "description": "No token. Every university by name, for the sign-up screen: send `id` as `university_id` when registering."
+            }
+        },
         "/app/v1/verification": {
             "get": {
                 "operationId": "verification.show",
@@ -7747,7 +8120,7 @@
         },
         "/patient/logout": {
             "post": {
-                "operationId": "auth.session.logout_37",
+                "operationId": "auth.session.logout_40",
                 "summary": "Revokes the token used for this request",
                 "tags": [
                     "Patient app: Session"
@@ -7804,7 +8177,7 @@
         },
         "/patient/logout-all": {
             "post": {
-                "operationId": "auth.session.logoutAll_38",
+                "operationId": "auth.session.logoutAll_41",
                 "summary": "Revokes every token of this user (all devices)",
                 "tags": [
                     "Patient app: Session"
@@ -9639,6 +10012,176 @@
                 },
                 "description": "`code` is immutable (422 if sent)"
             },
+            "Term": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name_ar": {
+                        "type": "string"
+                    },
+                    "starts_on": {
+                        "type": "string",
+                        "description": "YYYY-MM-DD, Asia/Damascus, included"
+                    },
+                    "ends_on": {
+                        "type": "string",
+                        "description": "YYYY-MM-DD, Asia/Damascus, included"
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": [
+                            "upcoming",
+                            "current",
+                            "ended"
+                        ]
+                    },
+                    "free_courses_count": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name_ar",
+                    "starts_on",
+                    "ends_on",
+                    "state",
+                    "free_courses_count",
+                    "created_at",
+                    "updated_at"
+                ]
+            },
+            "TermList": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Term"
+                        }
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "TermCreate": {
+                "type": "object",
+                "properties": {
+                    "name_ar": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "starts_on": {
+                        "type": "string",
+                        "description": "YYYY-MM-DD"
+                    },
+                    "ends_on": {
+                        "type": "string",
+                        "description": "YYYY-MM-DD"
+                    }
+                },
+                "required": [
+                    "name_ar",
+                    "starts_on",
+                    "ends_on"
+                ],
+                "description": "Terms never overlap (409 term_overlaps)"
+            },
+            "TermUpdate": {
+                "type": "object",
+                "properties": {
+                    "name_ar": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "starts_on": {
+                        "type": "string",
+                        "description": "YYYY-MM-DD"
+                    },
+                    "ends_on": {
+                        "type": "string",
+                        "description": "YYYY-MM-DD"
+                    }
+                },
+                "description": "A new ends_on moves the end of the free courses of the term. Dates of an ended term: 409 term_ended"
+            },
+            "FreeCourseStatus": {
+                "type": "object",
+                "properties": {
+                    "term": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "ends_at": {
+                                "type": "string",
+                                "format": "date-time"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "ends_at"
+                        ]
+                    },
+                    "subscription": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "course": {
+                                "$ref": "#/components/schemas/IdName"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "course"
+                        ]
+                    },
+                    "can_choose": {
+                        "type": "boolean",
+                        "description": "A term is running, the student is verified and has not chosen yet"
+                    },
+                    "can_change": {
+                        "type": "boolean",
+                        "description": "Chosen, and no task published yet"
+                    }
+                },
+                "required": [
+                    "term",
+                    "subscription",
+                    "can_choose",
+                    "can_change"
+                ]
+            },
             "PublicAcademicYearList": {
                 "type": "object",
                 "properties": {
@@ -9665,6 +10208,36 @@
                                 "code",
                                 "name_ar",
                                 "sort_order"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "data"
+                ]
+            },
+            "PublicUniversityList": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "city": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "city"
                             ]
                         }
                     }
@@ -11601,7 +12174,8 @@
                                     "type": "string",
                                     "enum": [
                                         "card",
-                                        "manual"
+                                        "manual",
+                                        "free"
                                     ]
                                 },
                                 "card_serial": {
@@ -13103,6 +13677,7 @@
                     "export_expired",
                     "export_format_not_supported",
                     "forbidden",
+                    "free_course_locked",
                     "http_error",
                     "https_required",
                     "idempotency_in_progress",
@@ -13127,6 +13702,7 @@
                     "mfa_not_enabled",
                     "mfa_required",
                     "mfa_setup_missing",
+                    "no_current_term",
                     "no_office",
                     "not_found",
                     "not_verified",
@@ -13152,6 +13728,10 @@
                     "task_not_found",
                     "task_not_in_course",
                     "task_unavailable",
+                    "term_end_before_start",
+                    "term_end_in_past",
+                    "term_ended",
+                    "term_overlaps",
                     "tier_in_use",
                     "tier_not_in_university",
                     "too_many_attempts",
@@ -13207,6 +13787,7 @@
                     "export_expired": "انتهت صلاحية رابط التنزيل وحُذف الملف.",
                     "export_format_not_supported": "التصدير متاح بصيغة CSV فقط حالياً.",
                     "forbidden": "لا تملك صلاحية تنفيذ هذا الإجراء.",
+                    "free_course_locked": "نشرت مهمة في مادتك المجانية، لذلك لا يمكن تغييرها هذا الفصل.",
                     "http_error": "تعذّر تنفيذ الطلب.",
                     "https_required": "يجب استخدام اتصال آمن (HTTPS).",
                     "idempotency_in_progress": "طلب بالمفتاح نفسه ما زال قيد المعالجة.",
@@ -13231,6 +13812,7 @@
                     "mfa_not_enabled": "التحقق بخطوتين غير مفعّل.",
                     "mfa_required": "يجب إعداد التحقق بخطوتين أولاً.",
                     "mfa_setup_missing": "ابدأ إعداد التحقق بخطوتين أولاً.",
+                    "no_current_term": "لا يوجد فصل دراسي مفتوح الآن، لذلك لا يمكن اختيار مادة مجانية.",
                     "no_office": "لا يوجد مكتب لجامعة :university بعد. أضف مكتباً ثم سلّم الدفعة.",
                     "not_found": "العنصر المطلوب غير موجود.",
                     "not_verified": "يجب توثيق حسابك قبل استخدام هذه الميزة.",
@@ -13256,6 +13838,10 @@
                     "task_not_found": "هذه الحالة غير متاحة.",
                     "task_not_in_course": "هذه الحالة لا تتبع المقرر المختار.",
                     "task_unavailable": "لا توجد أماكن شاغرة في هذه الحالة حالياً.",
+                    "term_end_before_start": "نهاية الفصل يجب أن تكون بعد بدايته.",
+                    "term_end_in_past": "نهاية الفصل لا يمكن أن تكون قبل اليوم.",
+                    "term_ended": "انتهى هذا الفصل، ولا يمكن تغيير تواريخه.",
+                    "term_overlaps": "التواريخ تتداخل مع «:name».",
                     "tier_in_use": "لا يمكن تغيير عدد المقررات أو السعر أو العمولة لفئة مستخدمة في دفعة.",
                     "tier_not_in_university": "هذه الفئة لا تتبع الجامعة المختارة.",
                     "too_many_attempts": "محاولات دخول خاطئة كثيرة. يرجى المحاولة بعد :seconds ثانية.",
@@ -13593,6 +14179,9 @@
             "name": "Admin: TaskImage"
         },
         {
+            "name": "Admin: Term"
+        },
+        {
             "name": "Admin: University"
         },
         {
@@ -13611,6 +14200,9 @@
             "name": "Student app: Booking"
         },
         {
+            "name": "Student app: FreeCourse"
+        },
+        {
             "name": "Student app: Me"
         },
         {
@@ -13621,6 +14213,9 @@
         },
         {
             "name": "Student app: Task"
+        },
+        {
+            "name": "Student app: University"
         },
         {
             "name": "Student app: Verification"
@@ -13663,6 +14258,7 @@
                 "Admin: Session",
                 "Admin: Student",
                 "Admin: TaskImage",
+                "Admin: Term",
                 "Admin: University",
                 "Admin: Verification"
             ]
@@ -13674,10 +14270,12 @@
                 "Student app: Activation",
                 "Student app: Auth",
                 "Student app: Booking",
+                "Student app: FreeCourse",
                 "Student app: Me",
                 "Student app: Session",
                 "Student app: Subscription",
                 "Student app: Task",
+                "Student app: University",
                 "Student app: Verification"
             ]
         },

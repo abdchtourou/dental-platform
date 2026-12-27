@@ -14,6 +14,7 @@ export type Permission =
   | 'read'
   | 'catalog.manage'
   | 'academic_years.manage'
+  | 'terms.manage'
   | 'batches.create'
   | 'batches.approve'
   | 'batches.deliver'

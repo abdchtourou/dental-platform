@@ -60,6 +60,13 @@ const routes: RouteRecordRaw[] = [
     meta: { permission: 'read', titleKey: 'nav.academicYears' },
   },
   {
+    path: '/terms',
+    name: 'terms',
+    component: () => import('@/views/terms/TermsView.vue'),
+    // Every role reads; the write controls need terms.manage (super admin).
+    meta: { permission: 'read', titleKey: 'nav.terms' },
+  },
+  {
     path: '/batches/:id(\\d+)?',
     name: 'batches',
     component: () => import('@/views/batches/BatchesView.vue'),

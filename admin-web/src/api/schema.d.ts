@@ -369,7 +369,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes the token used for this request */
-        post: operations["auth.session.logout_43"];
+        post: operations["auth.session.logout_46"];
         delete?: never;
         options?: never;
         head?: never;
@@ -386,7 +386,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes every token of this user (all devices) */
-        post: operations["auth.session.logoutAll_44"];
+        post: operations["auth.session.logoutAll_47"];
         delete?: never;
         options?: never;
         head?: never;
@@ -745,6 +745,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["term.index"];
+        put?: never;
+        post: operations["term.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/terms/{term}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["term.update"];
+        trace?: never;
+    };
     "/admin/tiers/{tier}": {
         parameters: {
             query?: never;
@@ -768,7 +800,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["university.index"];
+        get: operations["admin.university.index"];
         put?: never;
         post: operations["university.store"];
         delete?: never;
@@ -785,12 +817,12 @@ export interface paths {
             cookie?: never;
         };
         get: operations["university.show"];
-        put: operations["admin.university.update_97"];
+        put: operations["admin.university.update_103"];
         post?: never;
         delete: operations["university.destroy"];
         options?: never;
         head?: never;
-        patch: operations["admin.university.update_98"];
+        patch: operations["admin.university.update_104"];
         trace?: never;
     };
     "/admin/universities/{university}/courses": {
@@ -1033,6 +1065,23 @@ export interface paths {
         };
         get: operations["subscription.availableCourses"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/v1/free-course": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["freeCourse.show"];
+        /** @description Chooses the free course of the current term, or changes it until its first task is published. One per student per term, open until the term ends; the same course again answers the same subscription. 409: no_current_term, free_course_locked, course_already_held. */
+        put: operations["freeCourse.update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1299,6 +1348,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/v1/universities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description No token. Every university by name, for the sign-up screen: send `id` as `university_id` when registering. */
+        get: operations["university.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/v1/verification": {
         parameters: {
             query?: never;
@@ -1341,7 +1407,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes the token used for this request */
-        post: operations["auth.session.logout_37"];
+        post: operations["auth.session.logout_40"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1358,7 +1424,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes every token of this user (all devices) */
-        post: operations["auth.session.logoutAll_38"];
+        post: operations["auth.session.logoutAll_41"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1738,12 +1804,69 @@ export interface components {
             sort_order?: number;
             is_active?: boolean;
         };
+        Term: {
+            id: number;
+            name_ar: string;
+            /** @description YYYY-MM-DD, Asia/Damascus, included */
+            starts_on: string;
+            /** @description YYYY-MM-DD, Asia/Damascus, included */
+            ends_on: string;
+            /** @enum {string} */
+            state: "upcoming" | "current" | "ended";
+            free_courses_count: number;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        TermList: {
+            data: components["schemas"]["Term"][];
+        };
+        /** @description Terms never overlap (409 term_overlaps) */
+        TermCreate: {
+            name_ar: string;
+            /** @description YYYY-MM-DD */
+            starts_on: string;
+            /** @description YYYY-MM-DD */
+            ends_on: string;
+        };
+        /** @description A new ends_on moves the end of the free courses of the term. Dates of an ended term: 409 term_ended */
+        TermUpdate: {
+            name_ar?: string;
+            /** @description YYYY-MM-DD */
+            starts_on?: string;
+            /** @description YYYY-MM-DD */
+            ends_on?: string;
+        };
+        FreeCourseStatus: {
+            term: {
+                id: number;
+                name: string;
+                /** Format: date-time */
+                ends_at: string;
+            } | null;
+            subscription: {
+                id: number;
+                course: components["schemas"]["IdName"];
+            } | null;
+            /** @description A term is running, the student is verified and has not chosen yet */
+            can_choose: boolean;
+            /** @description Chosen, and no task published yet */
+            can_change: boolean;
+        };
         PublicAcademicYearList: {
             data: {
                 id: number;
                 code: string;
                 name_ar: string;
                 sort_order: number;
+            }[];
+        };
+        PublicUniversityList: {
+            data: {
+                id: number;
+                name: string;
+                city: string;
             }[];
         };
         JourneyStep: {
@@ -2200,7 +2323,7 @@ export interface components {
                 id: number;
                 course: components["schemas"]["IdName"] | null;
                 /** @enum {string} */
-                source: "card" | "manual";
+                source: "card" | "manual" | "free";
                 card_serial: string | null;
                 manual_reason: string | null;
                 ticket_ref: string | null;
@@ -2539,7 +2662,7 @@ export interface components {
          * @description Stable error codes (`code` of the error body). Branch on the code; `message` is the Arabic text shown here (placeholders filled in).
          * @enum {string}
          */
-        ErrorCode: "BATCH_DISABLED" | "BATCH_NOT_DELIVERED" | "CODE_INVALID" | "EXPIRED" | "MANUAL_ENTRY_BLOCKED" | "NOT_VERIFIED" | "PAUSED_UNIVERSITY" | "RATE_LIMITED" | "UNIVERSITY_WRONG" | "USED_ALREADY" | "account_disabled" | "active_booking_exists" | "alert_already_reviewed" | "already_verified" | "batch_already_exported" | "batch_secrets_missing" | "booking_blocked" | "booking_expired" | "cannot_change_own_access" | "cannot_reset_own_mfa" | "card_not_found" | "card_visibility_unchanged" | "commission_not_below_price" | "conflict" | "course_already_chosen" | "course_already_held" | "course_count_too_high" | "course_in_use" | "course_inactive" | "course_not_available" | "course_not_chosen" | "course_not_in_university" | "course_required" | "current_password_incorrect" | "deal_type_locked" | "document_missing" | "domain_error" | "export_already_downloaded" | "export_expired" | "export_format_not_supported" | "forbidden" | "http_error" | "https_required" | "idempotency_in_progress" | "idempotency_key_reused" | "image_too_large" | "invalid_batch_state" | "invalid_booking_state" | "invalid_credentials" | "invalid_idempotency_key" | "invalid_image" | "invalid_or_expired_link" | "invalid_serial_format" | "last_super_admin" | "manual_credit_cap_reached" | "medical_profile_required" | "method_not_allowed" | "mfa_already_enabled" | "mfa_challenge_invalid" | "mfa_challenge_locked" | "mfa_code_invalid" | "mfa_enforced" | "mfa_not_enabled" | "mfa_required" | "mfa_setup_missing" | "no_office" | "not_found" | "not_verified" | "office_not_in_university" | "office_required" | "password_unchanged" | "prefix_locked" | "receipt_already_used" | "report_already_open" | "report_closed" | "required_patients_below_seats" | "required_patients_out_of_range" | "same_university" | "self_approval_forbidden" | "serial_space_exhausted" | "server_error" | "subscription_expired" | "subscription_held" | "subscription_not_usable" | "task_already_added" | "task_has_bookings" | "task_in_use" | "task_not_found" | "task_not_in_course" | "task_unavailable" | "tier_in_use" | "tier_not_in_university" | "too_many_attempts" | "too_many_images" | "too_many_requests" | "unauthenticated" | "university_has_no_tiers" | "university_in_use" | "unprocessable" | "validation_failed" | "verification_already_decided" | "verification_pending";
+        ErrorCode: "BATCH_DISABLED" | "BATCH_NOT_DELIVERED" | "CODE_INVALID" | "EXPIRED" | "MANUAL_ENTRY_BLOCKED" | "NOT_VERIFIED" | "PAUSED_UNIVERSITY" | "RATE_LIMITED" | "UNIVERSITY_WRONG" | "USED_ALREADY" | "account_disabled" | "active_booking_exists" | "alert_already_reviewed" | "already_verified" | "batch_already_exported" | "batch_secrets_missing" | "booking_blocked" | "booking_expired" | "cannot_change_own_access" | "cannot_reset_own_mfa" | "card_not_found" | "card_visibility_unchanged" | "commission_not_below_price" | "conflict" | "course_already_chosen" | "course_already_held" | "course_count_too_high" | "course_in_use" | "course_inactive" | "course_not_available" | "course_not_chosen" | "course_not_in_university" | "course_required" | "current_password_incorrect" | "deal_type_locked" | "document_missing" | "domain_error" | "export_already_downloaded" | "export_expired" | "export_format_not_supported" | "forbidden" | "free_course_locked" | "http_error" | "https_required" | "idempotency_in_progress" | "idempotency_key_reused" | "image_too_large" | "invalid_batch_state" | "invalid_booking_state" | "invalid_credentials" | "invalid_idempotency_key" | "invalid_image" | "invalid_or_expired_link" | "invalid_serial_format" | "last_super_admin" | "manual_credit_cap_reached" | "medical_profile_required" | "method_not_allowed" | "mfa_already_enabled" | "mfa_challenge_invalid" | "mfa_challenge_locked" | "mfa_code_invalid" | "mfa_enforced" | "mfa_not_enabled" | "mfa_required" | "mfa_setup_missing" | "no_current_term" | "no_office" | "not_found" | "not_verified" | "office_not_in_university" | "office_required" | "password_unchanged" | "prefix_locked" | "receipt_already_used" | "report_already_open" | "report_closed" | "required_patients_below_seats" | "required_patients_out_of_range" | "same_university" | "self_approval_forbidden" | "serial_space_exhausted" | "server_error" | "subscription_expired" | "subscription_held" | "subscription_not_usable" | "task_already_added" | "task_has_bookings" | "task_in_use" | "task_not_found" | "task_not_in_course" | "task_unavailable" | "term_end_before_start" | "term_end_in_past" | "term_ended" | "term_overlaps" | "tier_in_use" | "tier_not_in_university" | "too_many_attempts" | "too_many_images" | "too_many_requests" | "unauthenticated" | "university_has_no_tiers" | "university_in_use" | "unprocessable" | "validation_failed" | "verification_already_decided" | "verification_pending";
     };
     responses: {
         /** @description Validation error */
@@ -3438,7 +3561,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logout_43": {
+    "auth.session.logout_46": {
         parameters: {
             query?: never;
             header?: never;
@@ -3462,7 +3585,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logoutAll_44": {
+    "auth.session.logoutAll_47": {
         parameters: {
             query?: never;
             header?: never;
@@ -4166,6 +4289,88 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    "term.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    "term.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TermCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Term"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    "term.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The term ID */
+                term: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TermUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Term"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     "cardTier.update": {
         parameters: {
             query?: never;
@@ -4204,7 +4409,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "university.index": {
+    "admin.university.index": {
         parameters: {
             query?: {
                 page?: number;
@@ -4292,7 +4497,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "admin.university.update_97": {
+    "admin.university.update_103": {
         parameters: {
             query?: never;
             header?: never;
@@ -4359,7 +4564,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "admin.university.update_98": {
+    "admin.university.update_104": {
         parameters: {
             query?: never;
             header?: never;
@@ -5011,6 +5216,85 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    "freeCourse.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeCourseStatus"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    "freeCourse.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "course_id": 1
+                 *     }
+                 */
+                "application/json": {
+                    course_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id?: number;
+                        source?: string;
+                        expires_at?: string;
+                        expired?: boolean;
+                        held?: boolean;
+                        completed_at?: string | null;
+                        course?: {
+                            id?: number;
+                            name?: string;
+                            academic_year?: string;
+                            academic_year_label?: string;
+                        };
+                        tasks_count?: number;
+                        state?: string;
+                        tasks?: unknown[];
+                        available_templates?: {
+                            id?: number;
+                            task_name?: string;
+                            patients_per_task?: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -5801,6 +6085,27 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    "university.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicUniversityList"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     "verification.show": {
         parameters: {
             query?: never;
@@ -5923,7 +6228,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logout_37": {
+    "auth.session.logout_40": {
         parameters: {
             query?: never;
             header?: never;
@@ -5951,7 +6256,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logoutAll_38": {
+    "auth.session.logoutAll_41": {
         parameters: {
             query?: never;
             header?: never;

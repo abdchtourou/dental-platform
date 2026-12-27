@@ -269,6 +269,9 @@ const visibilityError = computed(() =>
           >
           <span v-else class="type-mono" dir="ltr">{{ row.card_serial }}</span>
         </template>
+        <span v-else-if="row.source === 'free'" class="type-body text-secondary">{{
+          t('students.profile.free')
+        }}</span>
         <span v-else class="flex flex-col gap-0.5">
           <span class="type-body text-secondary">{{
             t('students.profile.manual', { reason: label('students.reasons', row.manual_reason) })

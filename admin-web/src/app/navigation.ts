@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { CalendarRange } from 'lucide-vue-next'
+import { CalendarClock, CalendarRange } from 'lucide-vue-next'
 import type { Permission } from '@/stores/session'
 import IconHome from '@/assets/figma/nav-home.svg?component'
 import IconUniversities from '@/assets/figma/nav-universities.svg?component'
@@ -53,6 +53,8 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: CalendarRange,
         permission: 'read',
       },
+      // Not in Figma either: the dates of the free course.
+      { routeName: 'terms', labelKey: 'nav.terms', icon: CalendarClock, permission: 'read' },
     ],
   },
   {
