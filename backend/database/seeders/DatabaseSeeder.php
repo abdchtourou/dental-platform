@@ -14,6 +14,7 @@ use App\Models\PatientReport;
 use App\Models\Student;
 use App\Models\Subscription;
 use App\Models\Task;
+use App\Models\Term;
 use App\Models\University;
 use App\Models\VerificationRequest;
 use Illuminate\Database\Seeder;
@@ -120,6 +121,11 @@ class DatabaseSeeder extends Seeder
 
         foreach ($universities as $university) {
             University::firstOrCreate(['prefix' => $university['prefix']], $university);
+        }
+
+        // A running term, so the free course works in the demo.
+        if (! Term::query()->exists()) {
+            Term::create(['name_ar' => 'الفصل الحالي', 'starts_on' => now()->subDays(30)->toDateString(), 'ends_on' => now()->addDays(120)->toDateString()]);
         }
 
         $this->seedMedicalConditions();

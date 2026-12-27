@@ -36,6 +36,8 @@ shapes, error responses, the three token types). Locally you can browse it at `h
    years only, sorted. Build the sign-up picker from it (don't hard-code 4th/5th: admins can add years) and send
    the `code` as `academic_year`. An unknown or deactivated year: 422 `validation_failed` on `academic_year`.
    Every answer that has `academic_year` (the code) now also has `academic_year_label` (Arabic name).
+   Universities: `GET /app/v1/universities` (no token) → `{data: [{id, name, city}]}`, sorted by name; send `id`
+   as `university_id`.
 1. Register → `eligibility_status: pending`. Upload an ID: `POST /app/v1/verification` (multipart).
    Until an admin approves, credits, courses, tasks and bookings answer **403 `not_verified`**. Poll
    `GET /app/v1/verification` (no push notifications yet).
@@ -155,6 +157,11 @@ real responses against them field by field). Changes made for the admin console,
 - Dashboard `needs_action[]`: `label` is Arabic, plus `items` (the first 5 rows: batch codes, office names,
   reports, alerts, verification requests). `key` stays the identifier.
 - Create endpoints (university, course, tier, office) return the full record (DB defaults included).
+- Terms and the free course: `GET /admin/terms` (every role), `POST /admin/terms {name_ar, starts_on, ends_on}` and
+  `PATCH /admin/terms/{id}` (super admin, permission `terms.manage`; days are `YYYY-MM-DD`, both included; terms never
+  overlap; no delete). Student app: `GET /app/v1/free-course` → `{term, subscription, can_choose, can_change}` (also before
+  verification) and `PUT /app/v1/free-course {course_id}`: one free course per student per term, changeable until its first
+  task. It is a subscription with `source: "free"` that expires when the term ends; a new `ends_on` moves that end too.
 - Academic years (product decision 2): `GET /admin/academic-years` (every role; `courses_count`,
   `students_count`), `POST /admin/academic-years {code, name_ar, sort_order?}` and
   `PATCH /admin/academic-years/{id} {name_ar?, sort_order?, is_active?}` (super admin, permission

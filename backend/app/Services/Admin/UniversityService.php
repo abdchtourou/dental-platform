@@ -28,6 +28,16 @@ class UniversityService
         return Pagination::paginate($query, $params, fn (University $u) => $this->present($u));
     }
 
+    /** For the sign-up screen (no token): names only, never prefixes, serials or counts. */
+    public function publicList(): array
+    {
+        return University::query()
+            ->orderBy('name')->orderBy('id')
+            ->get(['id', 'name', 'city'])
+            ->map(fn (University $u) => ['id' => $u->id, 'name' => $u->name, 'city' => $u->city])
+            ->all();
+    }
+
     public function show(University $university): array
     {
         return $this->present(

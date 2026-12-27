@@ -35,6 +35,7 @@ class StudentCreditsTest extends TestCase
             ['GET', '/api/app/v1/subscriptions/1'],
             ['POST', '/api/app/v1/subscriptions/1/course'],
             ['GET', '/api/app/v1/courses/available'],
+            ['PUT', '/api/app/v1/free-course'],
             ['POST', '/api/app/v1/subscriptions/1/tasks'],
             ['PATCH', '/api/app/v1/tasks/1'],
             ['DELETE', '/api/app/v1/tasks/1'],

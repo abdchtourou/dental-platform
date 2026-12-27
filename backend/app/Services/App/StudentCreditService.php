@@ -83,20 +83,28 @@ class StudentCreditService
                 throw AppError::make('subscription_held', 422);
             }
 
-            $course = Course::whereKey($courseId)
-                ->where('is_active', true)
-                ->where('university_id', $student->university_id)
-                ->where('academic_year_id', $student->academic_year_id)
-                ->first() ?? throw AppError::make('course_not_available', 422, 'course_id');
-
-            if (in_array($course->id, $this->heldCourseIds($student), true)) {
-                throw AppError::make('course_already_held', 409, 'course_id');
-            }
+            $course = $this->openableCourse($student, $courseId);
 
             $subscription->update(['course_id' => $course->id]);
 
             return $this->detail($student, $subscription->id);
         });
+    }
+
+    /** A course of the student's university and year that is not open for them yet. The caller holds the student row lock. */
+    public function openableCourse(Student $student, int $courseId): Course
+    {
+        $course = Course::whereKey($courseId)
+            ->where('is_active', true)
+            ->where('university_id', $student->university_id)
+            ->where('academic_year_id', $student->academic_year_id)
+            ->first() ?? throw AppError::make('course_not_available', 422, 'course_id');
+
+        if (in_array($course->id, $this->heldCourseIds($student), true)) {
+            throw AppError::make('course_already_held', 409, 'course_id');
+        }
+
+        return $course;
     }
 
     /** The subscription with its tasks and the templates not added yet. */

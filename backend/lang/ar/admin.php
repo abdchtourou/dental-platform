@@ -66,6 +66,12 @@ return [
     'receipt_already_used' => 'الإيصال :receipt مسجّل مسبقاً كدفعة.',
     'adjustment_amount_zero' => 'لا يمكن أن تكون قيمة التسوية صفراً.',
 
+    // terms
+    'term_end_before_start' => 'نهاية الفصل يجب أن تكون بعد بدايته.',
+    'term_end_in_past' => 'نهاية الفصل لا يمكن أن تكون قبل اليوم.',
+    'term_overlaps' => 'التواريخ تتداخل مع «:name».',
+    'term_ended' => 'انتهى هذا الفصل، ولا يمكن تغيير تواريخه.',
+
     // students
     'course_not_in_university' => 'هذا المقرر لا يتبع جامعة الطالب.',
     'course_inactive' => 'هذا المقرر غير نشط.',

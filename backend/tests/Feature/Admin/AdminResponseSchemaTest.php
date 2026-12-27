@@ -108,8 +108,20 @@ class AdminResponseSchemaTest extends TestCase
         $yearId = $this->check('post /admin/academic-years', $this->postJson('/api/admin/academic-years', ['code' => '3rd', 'name_ar' => 'السنة الثالثة', 'sort_order' => 3]))->json('id');
         $this->check('patch /admin/academic-years/{academicYear}', $this->patchJson("/api/admin/academic-years/{$yearId}", ['is_active' => 'false']));
         $this->check('get /admin/academic-years', $this->getJson('/api/admin/academic-years'));
+
+        // ---- terms (free course)
+        $termId = $this->check('post /admin/terms', $this->postJson('/api/admin/terms', ['name_ar' => 'الفصل الأول', 'starts_on' => now()->subDays(3)->toDateString(), 'ends_on' => now()->addDays(90)->toDateString()]))->json('id');
+        $this->check('patch /admin/terms/{term}', $this->patchJson("/api/admin/terms/{$termId}", ['ends_on' => now()->addDays(100)->toDateString()]));
+        $this->check('get /admin/terms', $this->getJson('/api/admin/terms'));
+        $freeStudent = $this->makeStudent();
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($freeStudent, ['*'], 'student');
+        $this->check('get /app/v1/free-course', $this->getJson('/api/app/v1/free-course'));
+        $this->putJson('/api/app/v1/free-course', ['course_id' => $this->makeCourse($freeStudent->university)->id])->assertOk();
+        $this->check('get /app/v1/free-course', $this->getJson('/api/app/v1/free-course'));
         $this->app['auth']->forgetGuards();
         $this->check('get /app/v1/academic-years', $this->withHeaders(['Authorization' => ''])->getJson('/api/app/v1/academic-years'));
+        $this->check('get /app/v1/universities', $this->withHeaders(['Authorization' => ''])->getJson('/api/app/v1/universities'));
         Sanctum::actingAs($boss, ['*'], 'admin');
 
         // ---- catalog

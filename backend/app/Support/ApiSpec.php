@@ -365,6 +365,10 @@ class ApiSpec
             'description' => 'No token. Active years only, for the sign-up screen: send `code` as `academic_year` when registering.',
             'responses' => [200 => ['years' => ['data' => [['id' => 1, 'code' => '4th', 'name_ar' => 'السنة الرابعة', 'sort_order' => 4], ['id' => 2, 'code' => '5th', 'name_ar' => 'السنة الخامسة', 'sort_order' => 5]]]]],
         ],
+        'get /app/v1/universities' => [
+            'description' => 'No token. Every university by name, for the sign-up screen: send `id` as `university_id` when registering.',
+            'responses' => [200 => ['universities' => ['data' => [['id' => 1, 'name' => 'جامعة دمشق', 'city' => 'دمشق']]]]],
+        ],
         'post /student/register' => [
             'request' => ['full_name' => 'سارة حداد', 'university_number' => '2021-05-1234', 'university_id' => 1, 'academic_year' => '5th', 'phone' => '0999000111', 'email' => 'sara@example.com', 'password' => 'password1'],
             'responses' => [201 => ['created' => ['student' => ['id' => 8, 'full_name' => 'سارة حداد', 'email' => 'sara@example.com', 'phone' => '0999000111', 'university' => ['id' => 1, 'name' => 'جامعة دمشق', 'city' => 'دمشق'], 'academic_year' => '5th', 'academic_year_label' => 'السنة الخامسة', 'university_number' => '2021-05-1234', 'eligibility_status' => 'pending', 'rejection_reason' => null, 'card_visibility' => true, 'frozen_until' => null, 'created_at' => '2026-11-25T10:00:00.000000Z'], 'token' => '15|Ef…']]],
@@ -379,6 +383,11 @@ class ApiSpec
         ],
         'get /app/v1/subscriptions' => [
             'responses' => [200 => ['credits' => ['data' => [['id' => 5, 'source' => 'card', 'expires_at' => '2027-05-24T10:00:00.000000Z', 'expired' => false, 'held' => false, 'completed_at' => null, 'course' => ['id' => 1, 'name' => 'مداواة الأسنان', 'academic_year' => '5th', 'academic_year_label' => 'السنة الخامسة'], 'tasks_count' => 1, 'state' => 'active']]]]],
+        ],
+        'put /app/v1/free-course' => [
+            'description' => 'Chooses the free course of the current term, or changes it until its first task is published. One per student per term, open until the term ends; the same course again answers the same subscription. 409: no_current_term, free_course_locked, course_already_held.',
+            'request' => ['course_id' => 1],
+            'responses' => [200 => ['chosen' => ['id' => 6, 'source' => 'free', 'expires_at' => '2027-04-30T20:59:59.000000Z', 'expired' => false, 'held' => false, 'completed_at' => null, 'course' => ['id' => 1, 'name' => 'مداواة الأسنان', 'academic_year' => '5th', 'academic_year_label' => 'السنة الخامسة'], 'tasks_count' => 0, 'state' => 'active', 'tasks' => [], 'available_templates' => [['id' => 3, 'task_name' => 'حشوة كومبوزيت', 'patients_per_task' => 3]]]]],
         ],
         'post /app/v1/subscriptions/{subscription}/tasks' => [
             'description' => 'multipart/form-data. Photos: JPEG/PNG/WebP by real content type, max 3 MB each, 5 per task; re-encoded (metadata removed, longest side 1600 px) and served publicly under random names.',

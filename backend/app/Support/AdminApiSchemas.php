@@ -210,8 +210,31 @@ final class AdminApiSchemas
                 'sort_order' => ['type' => 'integer', 'minimum' => 0],
                 'is_active' => self::bool(),
             ], ['name_ar', 'sort_order', 'is_active'], '`code` is immutable (422 if sent)'),
+            // terms (free course)
+            'Term' => self::obj([
+                'id' => self::int(), 'name_ar' => self::str(),
+                'starts_on' => self::str('YYYY-MM-DD, Asia/Damascus, included'), 'ends_on' => self::str('YYYY-MM-DD, Asia/Damascus, included'),
+                'state' => self::enum(['upcoming', 'current', 'ended']), 'free_courses_count' => self::count(),
+                'created_at' => self::nullable(self::dt()), 'updated_at' => self::nullable(self::dt()),
+            ]),
+            'TermList' => self::obj(['data' => self::arr(self::ref('Term'))]),
+            'TermCreate' => self::obj([
+                'name_ar' => ['type' => 'string', 'maxLength' => 100], 'starts_on' => self::str('YYYY-MM-DD'), 'ends_on' => self::str('YYYY-MM-DD'),
+            ], [], 'Terms never overlap (409 term_overlaps)'),
+            'TermUpdate' => self::obj([
+                'name_ar' => ['type' => 'string', 'maxLength' => 100], 'starts_on' => self::str('YYYY-MM-DD'), 'ends_on' => self::str('YYYY-MM-DD'),
+            ], ['name_ar', 'starts_on', 'ends_on'], 'A new ends_on moves the end of the free courses of the term. Dates of an ended term: 409 term_ended'),
+            'FreeCourseStatus' => self::obj([
+                'term' => self::nullable(self::obj(['id' => self::int(), 'name' => self::str(), 'ends_at' => self::dt()])),
+                'subscription' => self::nullable(self::obj(['id' => self::int(), 'course' => $idName])),
+                'can_choose' => self::bool('A term is running, the student is verified and has not chosen yet'),
+                'can_change' => self::bool('Chosen, and no task published yet'),
+            ]),
             'PublicAcademicYearList' => self::obj(['data' => self::arr(self::obj([
                 'id' => self::int(), 'code' => self::str(), 'name_ar' => self::str(), 'sort_order' => self::int(),
+            ]))]),
+            'PublicUniversityList' => self::obj(['data' => self::arr(self::obj([
+                'id' => self::int(), 'name' => self::str(), 'city' => self::str(),
             ]))]),
 
             // catalog
@@ -384,7 +407,7 @@ final class AdminApiSchemas
                     'reasons' => self::arr(self::obj(['key' => self::enum(config('students.manual_credit_reasons')), 'label' => self::str('Arabic')])),
                 ]),
                 'subscriptions' => self::arr(self::obj([
-                    'id' => self::int(), 'course' => self::nullable($idName), 'source' => self::enum(['card', 'manual']),
+                    'id' => self::int(), 'course' => self::nullable($idName), 'source' => self::enum(['card', 'manual', 'free']),
                     'card_serial' => self::nullable(self::str()), 'manual_reason' => self::nullable(self::str()), 'ticket_ref' => self::nullable(self::str()),
                     'expires_at' => self::dt(), 'expired' => self::bool(), 'held' => self::bool(), 'completed_at' => self::nullable(self::dt()),
                 ])),
@@ -504,7 +527,12 @@ final class AdminApiSchemas
         'get /admin/academic-years' => ['responses' => [200 => 'AcademicYearList']],
         'post /admin/academic-years' => ['responses' => [201 => 'AcademicYear'], 'request' => 'AcademicYearCreate'],
         'patch /admin/academic-years/{academicYear}' => ['responses' => [200 => 'AcademicYear'], 'request' => 'AcademicYearUpdate'],
+        'get /admin/terms' => ['responses' => [200 => 'TermList']],
+        'post /admin/terms' => ['responses' => [201 => 'Term'], 'request' => 'TermCreate'],
+        'patch /admin/terms/{term}' => ['responses' => [200 => 'Term'], 'request' => 'TermUpdate'],
+        'get /app/v1/free-course' => ['responses' => [200 => 'FreeCourseStatus']],
         'get /app/v1/academic-years' => ['responses' => [200 => 'PublicAcademicYearList']],
+        'get /app/v1/universities' => ['responses' => [200 => 'PublicUniversityList']],
         'get /admin/universities' => ['responses' => [200 => 'UniversityList']],
         'post /admin/universities' => ['responses' => [201 => 'UniversityRecord']],
         'get /admin/universities/{university}' => ['responses' => [200 => 'University']],

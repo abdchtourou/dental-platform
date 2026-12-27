@@ -52,6 +52,10 @@ class StudentTaskService
             $task = DB::transaction(function () use ($subscription, $definition, $data, $processed, &$paths) {
                 // Lock order (docs/booking_rules.md): subscription before task.
                 $subscription = Subscription::whereKey($subscription->id)->lockForUpdate()->firstOrFail();
+                // A free course can change until its first task: it may have changed since the check above.
+                if ((int) $subscription->course_id !== (int) $definition->course_id) {
+                    throw AppError::make('task_not_in_course', 422, 'definition_id');
+                }
                 $task = Task::create([
                     'subscription_id' => $subscription->id,
                     'definition_id' => $definition->id,

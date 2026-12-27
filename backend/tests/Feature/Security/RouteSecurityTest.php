@@ -34,6 +34,7 @@ class RouteSecurityTest extends TestCase
         'POST api/patient/register' => 'sign-up (throttled per IP)',
         'POST api/patient/login' => 'login (throttled)',
         'GET api/app/v1/academic-years' => 'active academic years for the sign-up screen: codes and Arabic names only (throttled per IP)',
+        'GET api/app/v1/universities' => 'universities for the sign-up screen: id, name and city only (throttled per IP)',
         'GET api/admin/batches/{batch}/download' => 'one-time signed link (signature = credential)',
         'GET api/admin/verifications/{verification}/document' => 'short-lived signed link (signature = credential)',
     ];

@@ -15,15 +15,18 @@ use App\Http\Controllers\Api\Admin\OfficeController;
 use App\Http\Controllers\Api\Admin\PatientController;
 use App\Http\Controllers\Api\Admin\StudentController;
 use App\Http\Controllers\Api\Admin\TaskImageController;
+use App\Http\Controllers\Api\Admin\TermController;
 use App\Http\Controllers\Api\Admin\UniversityController;
 use App\Http\Controllers\Api\Admin\VerificationController;
 use App\Http\Controllers\Api\App\ActivationController;
 use App\Http\Controllers\Api\App\BookingController as StudentBookingController;
+use App\Http\Controllers\Api\App\FreeCourseController;
 use App\Http\Controllers\Api\App\Patient\BookingController as PatientBookingController;
 use App\Http\Controllers\Api\App\Patient\DoctorController as PatientDoctorController;
 use App\Http\Controllers\Api\App\Patient\ProfileController as PatientProfileController;
 use App\Http\Controllers\Api\App\SubscriptionController;
 use App\Http\Controllers\Api\App\TaskController;
+use App\Http\Controllers\Api\App\UniversityController as AppUniversityController;
 use App\Http\Controllers\Api\App\VerificationController as AppVerificationController;
 use App\Http\Controllers\Api\Patient\AuthController as PatientAuthController;
 use App\Http\Controllers\Api\Student\AuthController as StudentAuthController;
@@ -50,6 +53,7 @@ Route::prefix('student')->group(function () {
 | Public reference data for the sign-up screen (no token; rate-limited per IP).
 */
 Route::get('app/v1/academic-years', [AppAcademicYearController::class, 'index'])->middleware('throttle:public');
+Route::get('app/v1/universities', [AppUniversityController::class, 'index'])->middleware('throttle:public');
 
 /*
 | Student app (guard: student).
@@ -58,12 +62,14 @@ Route::prefix('app/v1')->middleware(['auth:student', 'throttle:app'])->whereNumb
     Route::get('verification', [AppVerificationController::class, 'show']);
     Route::post('verification', [AppVerificationController::class, 'store'])->middleware('throttle:uploads');
     Route::post('activations', [ActivationController::class, 'store']);
+    Route::get('free-course', [FreeCourseController::class, 'show']); // announced before verification
 
     // Credits, course picking and tasks: verified students only. Someone else's record is a 404.
     Route::middleware('student.verified')->group(function () {
         Route::get('subscriptions', [SubscriptionController::class, 'index']);
         Route::get('subscriptions/{subscription}', [SubscriptionController::class, 'show']);
         Route::post('subscriptions/{subscription}/course', [SubscriptionController::class, 'pickCourse']);
+        Route::put('free-course', [FreeCourseController::class, 'update']);
         Route::get('courses/available', [SubscriptionController::class, 'availableCourses']);
 
         Route::post('subscriptions/{subscription}/tasks', [TaskController::class, 'store'])->middleware('throttle:uploads');
@@ -151,6 +157,7 @@ Route::prefix('admin')->group(function () {
         // Reads: any admin role
         Route::middleware('permission:read')->group(function () {
             Route::get('academic-years', [AcademicYearController::class, 'index']);
+            Route::get('terms', [TermController::class, 'index']);
             Route::get('universities', [UniversityController::class, 'index']);
             Route::get('universities/{university}', [UniversityController::class, 'show']);
             Route::get('universities/{university}/courses', [CourseController::class, 'index']);
@@ -242,6 +249,12 @@ Route::prefix('admin')->group(function () {
         Route::middleware('permission:academic_years.manage')->group(function () {
             Route::post('academic-years', [AcademicYearController::class, 'store']);
             Route::patch('academic-years/{academicYear}', [AcademicYearController::class, 'update']);
+        });
+
+        // Terms (dates of the free course): super admin only, no delete
+        Route::middleware('permission:terms.manage')->group(function () {
+            Route::post('terms', [TermController::class, 'store']);
+            Route::patch('terms/{term}', [TermController::class, 'update']);
         });
 
         // Catalog writes: super admin only

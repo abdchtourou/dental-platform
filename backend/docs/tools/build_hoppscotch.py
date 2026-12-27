@@ -101,6 +101,18 @@ universities = folder("Universities", [
     req("Delete university (scratch one only)", "DELETE", "/universities/<<scratch_university_id>>", U + "/{university}", test=expect(200)),
 ])
 
+TM = "api/admin/terms"
+terms = folder("Terms (free course)", [
+    req("List terms (saves term_id)", "GET", "/terms", TM,
+        test='if (pw.response.body.data.length) pw.env.set("term_id", String(pw.response.body.data[0].id));\n' + expect(200)),
+    req("Create a term (409 when the dates overlap another term)", "POST", "/terms", TM,
+        body={"name_ar": "الفصل الأول", "starts_on": "2026-12-01", "ends_on": "2027-04-30"},
+        test='pw.test("201 or 409", () => { pw.expect([201, 409].includes(pw.response.status)).toBe(true); });'),
+    req("✗ 403 Create a term – as auditor", "POST", "/terms", TM, auth="auditor_token",
+        body={"name_ar": "x", "starts_on": "2030-01-01", "ends_on": "2030-02-01"}, test=expect(403, "forbidden")),
+    req("Rename a term", "PATCH", "/terms/<<term_id>>", TM + "/{term}", body={"name_ar": "الفصل الأول"}, test=expect(200)),
+])
+
 AY = "api/admin/academic-years"
 academic_years = folder("Academic years", [
     req("List academic years (usage counts)", "GET", "/academic-years", AY,
@@ -119,6 +131,8 @@ academic_years = folder("Academic years", [
     req("✗ 422 Change the code of a year (immutable)", "PATCH", "/academic-years/<<academic_year_id>>", AY + "/{academicYear}",
         body={"code": "four"}, test=expect(422, "validation_failed")),
     req("Public: active years for the sign-up screen (no token)", "GET", "<<base_url>>/api/app/v1/academic-years", "api/app/v1/academic-years",
+        auth=None, raw_url=True, test=expect(200)),
+    req("Public: universities for the sign-up screen (no token)", "GET", "<<base_url>>/api/app/v1/universities", "api/app/v1/universities",
         auth=None, raw_url=True, test=expect(200)),
 ])
 
@@ -478,6 +492,11 @@ pw.env.set("app_tpl_1", String(a.templates[0].id));
 pw.env.set("app_tpl_2", String(a.templates[1].id));
 pw.env.set("app_tpl_other", String(b.templates[0].id));
 ''') + expect(200)),
+    req("Free course of the current term (status)", "GET", T + "/free-course", A + "/free-course",
+        auth="student_token", raw_url=True, test=expect(200)),
+    req("✗ Choose a free course that does not exist (422, or 409 without a running term)", "PUT", T + "/free-course", A + "/free-course",
+        auth="student_token", raw_url=True, body={"course_id": 999999},
+        test='pw.test("409 or 422", () => { pw.expect([409, 422].includes(pw.response.status)).toBe(true); });'),
     req("✗ 422 Pick a 4th-year course (course_not_available)", "POST", T + "/subscriptions/<<app_sub_1>>/course", A + "/subscriptions/{subscription}/course",
         auth="student_token", raw_url=True, body={"course_id": "<<course_id>>"}, test=expect(422, "course_not_available")),
     req("Pick course A with credit 1", "POST", T + "/subscriptions/<<app_sub_1>>/course", A + "/subscriptions/{subscription}/course",
@@ -760,7 +779,7 @@ sessions = folder("Sessions (logout)", [
 collection = [{
     "v": 1,
     "name": "Dental Platform API",
-    "folders": [auth, universities, academic_years, courses, tiers, offices, batches, cards, verifications, students, patients,
+    "folders": [auth, universities, academic_years, terms, courses, tiers, offices, batches, cards, verifications, students, patients,
                 monitoring, panel_users, dashboard, student_app, student_tasks, patient_app,
                 patient_bookings, student_bookings, moderation, mfa, sessions],
     "requests": [],

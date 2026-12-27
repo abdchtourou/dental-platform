@@ -20,6 +20,7 @@ class RoleMatrixTest extends TestCase
             'read' => ['read', true, true, true],
             'catalog.manage' => ['catalog.manage', true, false, false],
             'academic_years.manage' => ['academic_years.manage', true, false, false],
+            'terms.manage' => ['terms.manage', true, false, false],
             'batches.create' => ['batches.create', true, false, false],
             'batches.approve' => ['batches.approve', true, true, false],
             'batches.deliver' => ['batches.deliver', true, false, false],

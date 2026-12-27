@@ -21,7 +21,7 @@ return new class extends Migration
             $table->enum('cancelled_by', ['patient', 'student'])->nullable();
             $table->timestamp('cancelled_at')->nullable();
             $table->text('cancellation_reason')->nullable();
-            $table->timestamp('expires_at');
+            $table->timestamp('expires_at')->useCurrent();
             $table->timestamp('responded_at')->nullable();
             $table->timestamps();
 

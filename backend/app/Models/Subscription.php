@@ -8,10 +8,11 @@ class Subscription extends Model
 {
     public const SOURCE_CARD = 'card';
     public const SOURCE_MANUAL = 'manual';
+    public const SOURCE_FREE = 'free'; // the free course of a term (FreeCourseService)
 
     protected $fillable = [
         'student_id', 'course_id', 'source', 'card_id', 'manual_reason',
-        'ticket_ref', 'expires_at', 'held', 'completed_at',
+        'ticket_ref', 'term_id', 'expires_at', 'held', 'completed_at',
     ];
 
     protected $casts = [
@@ -57,6 +58,11 @@ class Subscription extends Model
     public function course()
     {
         return $this->belongsTo(Course::class);
+    }
+
+    public function term()
+    {
+        return $this->belongsTo(Term::class);
     }
 
     public function card()
