@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * «موادي» (launch frames 12.3, 20): the student's open courses with their end date, then the other courses
- * of the year, which a card opens, with the number of patients waiting for their tasks.
+ * «موادي» (frames QR 06, 13, 21): the student's open courses with their end date, then the other courses
+ * of the year, which a card opens, with the number of patients waiting for their tasks. «امسح بطاقة» scans
+ * first; «افتحها ببطاقة» scans with that course already selected.
  */
 import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
@@ -13,14 +14,17 @@ import { formatDate } from '@/lib/format'
 import { counted } from '@/lib/plural'
 import { waitingLabel } from '@/lib/waiting'
 import { t } from '@/i18n'
+import ActionBar from '@/components/ui/ActionBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppPill, { type PillTone } from '@/components/ui/AppPill.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import FigmaIcon from '@/components/ui/FigmaIcon.vue'
 import ListRow from '@/components/ui/ListRow.vue'
 import NoteBox from '@/components/ui/NoteBox.vue'
 import SkeletonList from '@/components/ui/SkeletonList.vue'
 import TopBar from '@/components/ui/TopBar.vue'
+import IconQr from '@/assets/figma/qr.svg?component'
 import IconTooth from '@/assets/figma/tooth.svg?component'
 
 const { verification, subscriptions, eligibility, verified, courseSubscriptions, credits } =
@@ -133,13 +137,33 @@ const target = (id: number) =>
             :to="
               credits.length
                 ? { name: 'student-choose' }
-                : { name: 'student-subscribe', query: { course: course.id } }
+                : {
+                    name: canChoose ? 'student-free' : 'student-subscribe',
+                    query: { course: course.id },
+                  }
             "
           >
-            {{ $t(credits.length ? 'myCourses.useCredit' : 'myCourses.openWithCard') }}
+            {{
+              $t(
+                credits.length
+                  ? 'myCourses.useCredit'
+                  : canChoose
+                    ? 'free.chooseThis'
+                    : 'myCourses.openWithCard',
+              )
+            }}
           </AppButton>
         </li>
       </ul>
     </section>
+    <NoteBox v-else-if="courses.data.value?.length" tone="ok">{{
+      $t('myCourses.allOpen')
+    }}</NoteBox>
+    <ActionBar v-if="locked.length && !canChoose">
+      <AppButton block :to="{ name: 'student-subscribe' }">
+        <template #icon><FigmaIcon :icon="IconQr" /></template>
+        {{ $t('myCourses.scan') }}
+      </AppButton>
+    </ActionBar>
   </template>
 </template>

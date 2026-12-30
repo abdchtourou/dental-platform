@@ -109,6 +109,34 @@ class StudentCreditService
         return $course;
     }
 
+    /**
+     * The courses of the student's year as a card sees them: `locked` can be opened, `held` are open and not
+     * free, `free` is the running free course. A free course on hold belongs to neither, so no card lifts the
+     * hold. The caller holds the student row lock.
+     *
+     * @return array{locked: list<int>, held: list<int>, free: ?Subscription}
+     */
+    public function cardCourses(Student $student): array
+    {
+        $year = Course::where('is_active', true)
+            ->where('university_id', $student->university_id)
+            ->where('academic_year_id', $student->academic_year_id)
+            ->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $free = $student->subscriptions()
+            ->where('source', Subscription::SOURCE_FREE)
+            ->where('expires_at', '>', now())
+            ->where('held', false)
+            ->whereIn('course_id', $year)
+            ->orderByDesc('id')->lockForUpdate()->first();
+        $open = $this->heldCourseIds($student);
+
+        return [
+            'locked' => array_values(array_diff($year, $open)),
+            'held' => array_values(array_diff($open, $free ? [(int) $free->course_id] : [])),
+            'free' => $free,
+        ];
+    }
+
     /** The subscription with its tasks and the templates not added yet. */
     public function show(Student $student, int $subscriptionId): array
     {

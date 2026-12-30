@@ -83,23 +83,40 @@ export async function chooseFreeCourse(courseId: number): Promise<number> {
 
 // ---- card activation ---------------------------------------------------------------------------
 
-export interface Activation {
+/** Scanned (serial and secret code) or typed (the code printed under the scratch layer). */
+export type Card =
+  { method: 'qr'; serial: string; code: string } | { method: 'manual'; code: string }
+
+export interface CheckedCard {
   serial: string
   course_count: number
-  /** One per course of the card; the first has the chosen course. */
-  credits: { subscription_id: number; course_id: number | null; expires_at: string }[]
+  /** The free course, when the card is complete only with it. */
+  free_course_id: number | null
 }
 
-/** Every failure carries a code (USED_ALREADY, UNIVERSITY_WRONG …) and an Arabic message. */
-export async function activateCard(card: { code: string; course_id: number }): Promise<Activation> {
+/**
+ * What a card opens. It stays unused. Every failure carries a code (USED_ALREADY, UNIVERSITY_WRONG …) and
+ * an Arabic message.
+ */
+export async function checkCard(card: Card): Promise<CheckedCard> {
   return (await unwrap(
-    api.POST('/app/v1/activations', { body: { ...card, method: 'manual', device_id: deviceId() } }),
-  )) as unknown as Activation
+    api.POST('/app/v1/activations/check', { body: { ...card, device_id: deviceId() } }),
+  )) as unknown as CheckedCard
+}
+
+/** Uses the card: opens exactly its number of courses. Answers their subscription ids. */
+export async function activateCard(card: Card, courseIds: number[]): Promise<number[]> {
+  const { credits } = (await unwrap(
+    api.POST('/app/v1/activations', {
+      body: { ...card, device_id: deviceId(), course_ids: courseIds },
+    }),
+  )) as unknown as { credits: { subscription_id: number }[] }
+  return credits.map((c) => c.subscription_id)
 }
 
 // ---- subscriptions and tasks -------------------------------------------------------------------
 
-/** One credit of a card. It has no course until the student picks one, which can't be undone. */
+/** A course opened for the student. A credit given by an admin has no course until the student picks one. */
 export type Subscription = Required<
   Omit<Awaited<ReturnType<typeof fetchSubscriptions>>[number], 'course' | 'state'>
 > & {

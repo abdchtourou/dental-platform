@@ -377,9 +377,14 @@ class ApiSpec
             'request' => ['full_name' => 'هدى صالح', 'age' => 46, 'gender' => 'female', 'phone' => '0988000333', 'email' => 'huda@example.com', 'password' => 'password1', 'city' => 'دمشق', 'heard_from' => 'friend'],
         ],
         'post /app/v1/activations' => [
-            'description' => 'The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code; the serial is then optional. Optional course_id: opens that course with the card in the same step (422 course_not_available / 409 course_already_held leave the card unused). Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 CODE_INVALID / BATCH_DISABLED / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after).',
+            'description' => 'The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code; the serial is then optional. course_ids: exactly as many as the card opens, all opened in the same step; when /activations/check answers a free_course_id it is one of them and that subscription becomes a card one, with its tasks and bookings. 422 course_count_mismatch / course_not_available and 409 course_already_held leave the card unused. Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 FREE_COURSE_FIRST / CODE_INVALID / BATCH_DISABLED / TOO_MANY_COURSES (course_count, available) / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after).',
+            'request' => ['serial' => 'DM-000123', 'code' => 'K7Q2…activation code', 'method' => 'qr', 'device_id' => 'b9f2c1e0-installation-id', 'course_ids' => [2]],
+            'responses' => [201 => ['activated' => ['message' => 'تم تفعيل البطاقة بنجاح.', 'serial' => 'DM-000123', 'tier' => 'مقرر واحد', 'course_count' => 1, 'credits' => [['subscription_id' => 5, 'course_id' => 2, 'expires_at' => '2027-05-24T10:00:00.000000Z']]]]],
+        ],
+        'post /app/v1/activations/check' => [
+            'description' => 'Checks a card without using it, so that the student can pick its courses. Same body as /activations without course_ids, same failures; a failed check counts like a failed activation. free_course_id: the free course, when the card needs it to be complete (null otherwise).',
             'request' => ['serial' => 'DM-000123', 'code' => 'K7Q2…activation code', 'method' => 'qr', 'device_id' => 'b9f2c1e0-installation-id'],
-            'responses' => [201 => ['activated' => ['message' => 'تم تفعيل البطاقة بنجاح.', 'serial' => 'DM-000123', 'tier' => 'مقرر واحد', 'course_count' => 1, 'credits' => [['subscription_id' => 5, 'course_id' => null, 'expires_at' => '2027-05-24T10:00:00.000000Z']]]]],
+            'responses' => [200 => ['valid' => ['serial' => 'DM-000123', 'tier' => '٣ مواد', 'course_count' => 3, 'free_course_id' => null]]],
         ],
         'get /app/v1/subscriptions' => [
             'responses' => [200 => ['credits' => ['data' => [['id' => 5, 'source' => 'card', 'expires_at' => '2027-05-24T10:00:00.000000Z', 'expired' => false, 'held' => false, 'completed_at' => null, 'course' => ['id' => 1, 'name' => 'مداواة الأسنان', 'academic_year' => '5th', 'academic_year_label' => 'السنة الخامسة'], 'tasks_count' => 1, 'state' => 'active']]]]],

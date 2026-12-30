@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** After choosing the courses (frame 21): what was opened, until when, and the next step. */
+/** After choosing the courses (frame QR 12): what was opened, until when, and the next step. */
 import { computed } from 'vue'
 import { useStudentCourses } from '@/composables/useStudentCourses'
 import { useStudentStatus } from '@/composables/useStudentStatus'
@@ -17,7 +17,7 @@ import ArtSuccess from '@/assets/figma/art-success.svg?component'
 import IconTooth from '@/assets/figma/tooth.svg?component'
 
 const { courses, pending, error, fetching, refetch } = useStudentCourses()
-/** Older cards hold more than one course: the rest is chosen on its own page. */
+/** Credits given by an admin are spent on their own page. */
 const { credits } = useStudentStatus()
 
 /** The ones just chosen, or all of them when the page is opened directly. */
@@ -28,6 +28,11 @@ const until = computed(() =>
 )
 /** One course was just opened, free or with a card (launch frame 21). */
 const single = computed(() => (shown.value.length === 1 ? shown.value[0] : undefined))
+const body = computed(() =>
+  shown.value.every((c) => c.subscription.source === 'card')
+    ? 'subscribed.body'
+    : 'subscribed.bodyCredits',
+)
 const title = computed(() => {
   if (!single.value) return 'subscribed.title'
   return single.value.subscription.source === 'free' ? 'free.done.title' : 'subscribed.cardTitle'
@@ -45,7 +50,7 @@ const title = computed(() => {
         {{
           single
             ? $t('free.done.body', { course: single.name, date: until })
-            : $t('subscribed.body', { date: until })
+            : $t(body, { courses: counted('materials', shown.length), date: until })
         }}
       </p>
     </div>

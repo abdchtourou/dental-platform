@@ -18,7 +18,7 @@ class ActivationPlatformAndAlertsTest extends TestCase
     private function attempt(array $extra = [])
     {
         return $this->postJson('/api/app/v1/activations', $extra + [
-            'serial' => 'DM-000777', 'code' => 'WRONG-CODE', 'method' => 'qr', 'device_id' => 'dev-abc',
+            'serial' => 'DM-000777', 'code' => 'WRONG-CODE', 'method' => 'qr', 'device_id' => 'dev-abc', 'course_ids' => [1],
         ]);
     }
 

@@ -401,7 +401,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes the token used for this request */
-        post: operations["auth.session.logout_50"];
+        post: operations["auth.session.logout_51"];
         delete?: never;
         options?: never;
         head?: never;
@@ -418,7 +418,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes every token of this user (all devices) */
-        post: operations["auth.session.logoutAll_51"];
+        post: operations["auth.session.logoutAll_52"];
         delete?: never;
         options?: never;
         head?: never;
@@ -849,12 +849,12 @@ export interface paths {
             cookie?: never;
         };
         get: operations["university.show"];
-        put: operations["admin.university.update_109"];
+        put: operations["admin.university.update_110"];
         post?: never;
         delete: operations["university.destroy"];
         options?: never;
         head?: never;
-        patch: operations["admin.university.update_110"];
+        patch: operations["admin.university.update_111"];
         trace?: never;
     };
     "/admin/universities/{university}/courses": {
@@ -999,9 +999,29 @@ export interface paths {
         /**
          * The QR under the scratch layer holds "v1:<serial>:<activation_code>"; the app splits it
          *     and sends serial + code with method=qr. With method=manual, code is the backup code
-         * @description The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code; the serial is then optional. Optional course_id: opens that course with the card in the same step (422 course_not_available / 409 course_already_held leave the card unused). Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 CODE_INVALID / BATCH_DISABLED / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after).
+         * @description The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code; the serial is then optional. course_ids: exactly as many as the card opens, all opened in the same step; when /activations/check answers a free_course_id it is one of them and that subscription becomes a card one, with its tasks and bookings. 422 course_count_mismatch / course_not_available and 409 course_already_held leave the card unused. Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 FREE_COURSE_FIRST / CODE_INVALID / BATCH_DISABLED / TOO_MANY_COURSES (course_count, available) / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after).
          */
         post: operations["activation.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/v1/activations/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What the card opens, without using it
+         * @description Checks a card without using it, so that the student can pick its courses. Same body as /activations without course_ids, same failures; a failed check counts like a failed activation. free_course_id: the free course, when the card needs it to be complete (null otherwise).
+         */
+        post: operations["activation.check"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1494,7 +1514,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes the token used for this request */
-        post: operations["auth.session.logout_44"];
+        post: operations["auth.session.logout_45"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1511,7 +1531,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Revokes every token of this user (all devices) */
-        post: operations["auth.session.logoutAll_45"];
+        post: operations["auth.session.logoutAll_46"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1636,6 +1656,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivateCardRequest */
+        ActivateCardRequest: {
+            serial?: string | null;
+            code: string;
+            /** @enum {string} */
+            method: "qr" | "manual";
+            device_id: string;
+            /** @enum {string|null} */
+            platform?: "android" | "ios" | null;
+            course_ids: number[];
+        };
         /** @description PUT /admin/tiers/{tier} also returns `university` */
         CardTier: {
             id: number;
@@ -1650,6 +1681,23 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
             university?: components["schemas"]["UniversityRecord"];
+        };
+        /**
+         * CheckCardRequest
+         * @description A scanned or typed card. Request classes, not inline rules, because two endpoints share them.
+         */
+        CheckCardRequest: {
+            /** @description A typed card needs its secret code only; the QR holds both. */
+            serial?: string | null;
+            code: string;
+            /** @enum {string} */
+            method: "qr" | "manual";
+            device_id: string;
+            /**
+             * @description Optional, for the admin activation log. Lower-cased before validation.
+             * @enum {string|null}
+             */
+            platform?: "android" | "ios" | null;
         };
         Course: {
             id: number;
@@ -2790,7 +2838,7 @@ export interface components {
          * @description Stable error codes (`code` of the error body). Branch on the code; `message` is the Arabic text shown here (placeholders filled in).
          * @enum {string}
          */
-        ErrorCode: "BATCH_DISABLED" | "BATCH_NOT_DELIVERED" | "CODE_INVALID" | "EXPIRED" | "MANUAL_ENTRY_BLOCKED" | "NOT_VERIFIED" | "PAUSED_UNIVERSITY" | "RATE_LIMITED" | "UNIVERSITY_WRONG" | "USED_ALREADY" | "account_disabled" | "active_booking_exists" | "alert_already_reviewed" | "already_verified" | "already_waiting" | "batch_already_exported" | "batch_secrets_missing" | "booking_blocked" | "booking_expired" | "cannot_change_own_access" | "cannot_reset_own_mfa" | "card_not_found" | "card_visibility_unchanged" | "commission_not_below_price" | "conflict" | "contact_already_done" | "contact_not_needed" | "course_already_chosen" | "course_already_held" | "course_count_too_high" | "course_in_use" | "course_inactive" | "course_not_available" | "course_not_chosen" | "course_not_in_university" | "course_required" | "current_password_incorrect" | "deal_type_locked" | "document_missing" | "domain_error" | "export_already_downloaded" | "export_expired" | "export_format_not_supported" | "forbidden" | "free_course_locked" | "http_error" | "https_required" | "idempotency_in_progress" | "idempotency_key_reused" | "image_too_large" | "invalid_batch_state" | "invalid_booking_state" | "invalid_credentials" | "invalid_idempotency_key" | "invalid_image" | "invalid_or_expired_link" | "invalid_serial_format" | "last_super_admin" | "manual_credit_cap_reached" | "medical_profile_required" | "method_not_allowed" | "mfa_already_enabled" | "mfa_challenge_invalid" | "mfa_challenge_locked" | "mfa_code_invalid" | "mfa_enforced" | "mfa_not_enabled" | "mfa_required" | "mfa_setup_missing" | "no_current_term" | "no_office" | "not_found" | "not_verified" | "offer_expired" | "offer_not_open" | "offer_withdrawn" | "office_not_in_university" | "office_required" | "password_unchanged" | "prefix_locked" | "queue_first_unavailable" | "receipt_already_used" | "report_already_open" | "report_closed" | "required_patients_below_seats" | "required_patients_out_of_range" | "same_university" | "seats_available" | "self_approval_forbidden" | "serial_space_exhausted" | "server_error" | "subscription_expired" | "subscription_held" | "subscription_not_usable" | "task_already_added" | "task_has_bookings" | "task_in_use" | "task_not_found" | "task_not_in_course" | "task_unavailable" | "term_end_before_start" | "term_end_in_past" | "term_ended" | "term_overlaps" | "tier_in_use" | "tier_not_in_university" | "too_many_attempts" | "too_many_images" | "too_many_requests" | "treatment_unknown" | "turn_ended" | "unauthenticated" | "university_has_no_tiers" | "university_in_use" | "unprocessable" | "validation_failed" | "verification_already_decided" | "verification_pending" | "whatsapp_consent_required";
+        ErrorCode: "BATCH_DISABLED" | "BATCH_NOT_DELIVERED" | "CODE_INVALID" | "EXPIRED" | "FREE_COURSE_FIRST" | "MANUAL_ENTRY_BLOCKED" | "NOT_VERIFIED" | "PAUSED_UNIVERSITY" | "RATE_LIMITED" | "TOO_MANY_COURSES" | "UNIVERSITY_WRONG" | "USED_ALREADY" | "account_disabled" | "active_booking_exists" | "alert_already_reviewed" | "already_verified" | "already_waiting" | "batch_already_exported" | "batch_secrets_missing" | "booking_blocked" | "booking_expired" | "cannot_change_own_access" | "cannot_reset_own_mfa" | "card_not_found" | "card_visibility_unchanged" | "commission_not_below_price" | "conflict" | "contact_already_done" | "contact_not_needed" | "course_already_chosen" | "course_already_held" | "course_count_mismatch" | "course_count_too_high" | "course_in_use" | "course_inactive" | "course_not_available" | "course_not_chosen" | "course_not_in_university" | "course_required" | "current_password_incorrect" | "deal_type_locked" | "document_missing" | "domain_error" | "export_already_downloaded" | "export_expired" | "export_format_not_supported" | "forbidden" | "free_course_in_card" | "free_course_locked" | "http_error" | "https_required" | "idempotency_in_progress" | "idempotency_key_reused" | "image_too_large" | "invalid_batch_state" | "invalid_booking_state" | "invalid_credentials" | "invalid_idempotency_key" | "invalid_image" | "invalid_or_expired_link" | "invalid_serial_format" | "last_super_admin" | "manual_credit_cap_reached" | "medical_profile_required" | "method_not_allowed" | "mfa_already_enabled" | "mfa_challenge_invalid" | "mfa_challenge_locked" | "mfa_code_invalid" | "mfa_enforced" | "mfa_not_enabled" | "mfa_required" | "mfa_setup_missing" | "no_current_term" | "no_office" | "not_found" | "not_verified" | "offer_expired" | "offer_not_open" | "offer_withdrawn" | "office_not_in_university" | "office_required" | "password_unchanged" | "prefix_locked" | "queue_first_unavailable" | "receipt_already_used" | "report_already_open" | "report_closed" | "required_patients_below_seats" | "required_patients_out_of_range" | "same_university" | "seats_available" | "self_approval_forbidden" | "serial_space_exhausted" | "server_error" | "subscription_expired" | "subscription_held" | "subscription_not_usable" | "task_already_added" | "task_has_bookings" | "task_in_use" | "task_not_found" | "task_not_in_course" | "task_unavailable" | "term_end_before_start" | "term_end_in_past" | "term_ended" | "term_overlaps" | "tier_in_use" | "tier_not_in_university" | "too_many_attempts" | "too_many_images" | "too_many_requests" | "treatment_unknown" | "turn_ended" | "unauthenticated" | "university_has_no_tiers" | "university_in_use" | "unprocessable" | "validation_failed" | "verification_already_decided" | "verification_pending" | "whatsapp_consent_required";
     };
     responses: {
         /** @description Validation error */
@@ -3746,7 +3794,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logout_50": {
+    "auth.session.logout_51": {
         parameters: {
             query?: never;
             header?: never;
@@ -3770,7 +3818,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logoutAll_51": {
+    "auth.session.logoutAll_52": {
         parameters: {
             query?: never;
             header?: never;
@@ -4682,7 +4730,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "admin.university.update_109": {
+    "admin.university.update_110": {
         parameters: {
             query?: never;
             header?: never;
@@ -4749,7 +4797,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "admin.university.update_110": {
+    "admin.university.update_111": {
         parameters: {
             query?: never;
             header?: never;
@@ -5134,24 +5182,13 @@ export interface operations {
                  *       "serial": "DM-000123",
                  *       "code": "K7Q2…activation code",
                  *       "method": "qr",
-                 *       "device_id": "b9f2c1e0-installation-id"
+                 *       "device_id": "b9f2c1e0-installation-id",
+                 *       "course_ids": [
+                 *         2
+                 *       ]
                  *     }
                  */
-                "application/json": {
-                    /** @description A typed card needs its secret code only; the QR holds both. */
-                    serial?: string | null;
-                    code: string;
-                    /** @enum {string} */
-                    method: "qr" | "manual";
-                    device_id: string;
-                    /** @description Optional: the course the card opens. */
-                    course_id?: number | null;
-                    /**
-                     * @description Optional, for the admin activation log. Lower-cased before validation.
-                     * @enum {string|null}
-                     */
-                    platform?: "android" | "ios" | null;
-                };
+                "application/json": components["schemas"]["ActivateCardRequest"];
             };
         };
         responses: {
@@ -5168,9 +5205,51 @@ export interface operations {
                         course_count?: number;
                         credits?: {
                             subscription_id?: number;
-                            course_id?: string | null;
+                            course_id?: number;
                             expires_at?: string;
                         }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    "activation.check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "serial": "DM-000123",
+                 *       "code": "K7Q2…activation code",
+                 *       "method": "qr",
+                 *       "device_id": "b9f2c1e0-installation-id"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CheckCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        serial?: string;
+                        tier?: string;
+                        course_count?: number;
+                        free_course_id?: string | null;
                     };
                 };
             };
@@ -6608,7 +6687,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logout_44": {
+    "auth.session.logout_45": {
         parameters: {
             query?: never;
             header?: never;
@@ -6636,7 +6715,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    "auth.session.logoutAll_45": {
+    "auth.session.logoutAll_46": {
         parameters: {
             query?: never;
             header?: never;

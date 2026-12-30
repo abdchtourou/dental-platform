@@ -22,9 +22,10 @@ final class ActivationResult
         return new self(true, null, 201, data: $data);
     }
 
-    public static function fail(string $code, int $status, ?int $retryAfter = null): self
+    /** @param array $data details of the failure, sent with the error */
+    public static function fail(string $code, int $status, ?int $retryAfter = null, array $data = []): self
     {
-        return new self(false, $code, $status, $retryAfter);
+        return new self(false, $code, $status, $retryAfter, $data);
     }
 
     public function message(): string

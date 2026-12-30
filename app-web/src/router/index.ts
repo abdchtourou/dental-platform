@@ -66,8 +66,8 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/student/subscribe',
     name: 'student-subscribe',
-    component: () => import('@/views/student/subscribe/OpenCourseView.vue'),
-    meta: { role: 'student', titleKey: 'openCourse.title', nav: 'student-home' },
+    component: () => import('@/views/student/subscribe/ScanCardView.vue'),
+    meta: { role: 'student', titleKey: 'scan.title', nav: 'student-home' },
   },
   {
     path: '/student/free-course',

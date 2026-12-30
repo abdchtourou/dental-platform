@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\App;
 
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ActivateCardRequest;
+use App\Http\Requests\CheckCardRequest;
+use App\Services\App\ActivationResult;
 use App\Services\App\CardActivationService;
-use Illuminate\Http\Request;
 
 class ActivationController extends Controller
 {
@@ -15,36 +17,34 @@ class ActivationController extends Controller
      * The QR under the scratch layer holds "v1:<serial>:<activation_code>"; the app splits it
      * and sends serial + code with method=qr. With method=manual, code is the backup code.
      */
-    public function store(Request $request)
+    public function store(ActivateCardRequest $request)
     {
-        if (is_string($request->input('platform'))) {
-            $request->merge(['platform' => strtolower(trim($request->input('platform')))]);
-        }
-        $validated = $request->validate([
-            // A typed card needs its secret code only; the QR holds both.
-            'serial' => 'required_unless:method,manual|nullable|string|max:64',
-            'code' => 'required|string|max:128',
-            'method' => 'required|in:qr,manual',
-            'device_id' => 'required|string|max:191',
-            // Optional: the course the card opens.
-            'course_id' => 'sometimes|nullable|integer',
-            // Optional, for the admin activation log. Lower-cased before validation.
-            'platform' => 'sometimes|nullable|in:android,ios',
-        ]);
+        $result = $this->answer($this->activation->activate($request->user(), $request->validated(), $request->ip()));
 
-        // The attempt is already committed; only now is a failure turned into an HTTP error.
-        $result = $this->activation->activate($request->user(), $validated, $request->ip());
+        return response()->json(['message' => $result->message()] + $result->data, 201);
+    }
 
+    /** What the card opens, without using it. */
+    public function check(CheckCardRequest $request)
+    {
+        return response()->json($this->answer(
+            $this->activation->check($request->user(), $request->validated(), $request->ip())
+        )->data);
+    }
+
+    /** The attempt is already committed; only now is a failure turned into an HTTP error. */
+    private function answer(ActivationResult $result): ActivationResult
+    {
         if (! $result->success) {
             throw new ApiException(
                 $result->code,
                 $result->message(),
                 $result->status,
-                extra: $result->retryAfter ? ['retry_after' => $result->retryAfter] : [],
+                extra: $result->data + ($result->retryAfter ? ['retry_after' => $result->retryAfter] : []),
                 headers: $result->retryAfter ? ['Retry-After' => (string) $result->retryAfter] : [],
             );
         }
 
-        return response()->json(['message' => $result->message()] + $result->data, 201);
+        return $result;
     }
 }

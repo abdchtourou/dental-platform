@@ -8,13 +8,14 @@ use App\Exceptions\ApiException;
 use App\Models\ActivationAttempt;
 use App\Models\Batch;
 use App\Models\Card;
-use App\Models\Course;
 use App\Models\FraudAlert;
 use App\Models\LedgerEntry;
 use App\Models\Student;
 use App\Models\Subscription;
+use App\Models\Term;
 use App\Services\Admin\CardLookupService;
 use App\Services\Cards\CardCodeHasher;
+use App\Support\AppError;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\DB;
  * Checks, in this order, stopping at the first failure:
  *   1 RATE_LIMITED          student or device frozen (5 counted failures in 15 min)
  *   2 NOT_VERIFIED          student not verified
+ *     FREE_COURSE_FIRST     the free course of the running term is not chosen yet
  *     MANUAL_ENTRY_BLOCKED  manual entry blocked for this serial (10 failed manual tries in 24 h)
  *   3 CODE_INVALID          no card with this serial + code (same answer for unknown serial)
  *   4 BATCH_NOT_DELIVERED / BATCH_DISABLED
@@ -32,9 +34,13 @@ use Illuminate\Support\Facades\DB;
  *   6 PAUSED_UNIVERSITY
  *   7 EXPIRED               only if cards.activation_deadline_days is set
  *   8 USED_ALREADY
+ *   9 TOO_MANY_COURSES      the card opens more courses than the student has left
  *
- * A typed code (method=manual) may come without a serial: the code alone finds the card. With `course_id`
- * the first credit of the card is spent on that course in the same transaction.
+ * A typed code (method=manual) may come without a serial: the code alone finds the card.
+ *
+ * check() runs the same checks and leaves the card unused, so the student sees how many courses it opens
+ * and picks them; activate() then opens exactly that many in one transaction. Only failed checks are
+ * recorded: a passed one is not an activation and must not reset the failure counter.
  *
  * Never logs, audits or returns the code. activation_attempts.serial_input holds the serial only.
  */
@@ -49,8 +55,24 @@ class CardActivationService
         protected StudentCreditService $credits,
     ) {}
 
-    /** @param array{serial?: ?string, code: string, method: string, device_id: string, platform?: ?string, course_id?: ?int} $input */
+    /**
+     * What the card would open for this student, without using it.
+     *
+     * @param  array{serial?: ?string, code: string, method: string, device_id: string, platform?: ?string}  $input
+     */
+    public function check(Student $student, array $input, ?string $ip): ActivationResult
+    {
+        return $this->attempt($student, $input, $ip, null);
+    }
+
+    /** @param array{serial?: ?string, code: string, method: string, device_id: string, platform?: ?string, course_ids: list<int>} $input */
     public function activate(Student $student, array $input, ?string $ip): ActivationResult
+    {
+        return $this->attempt($student, $input, $ip, array_map('intval', $input['course_ids']));
+    }
+
+    /** @param list<int>|null $courseIds null = check only */
+    private function attempt(Student $student, array $input, ?string $ip, ?array $courseIds): ActivationResult
     {
         $typedSerial = trim((string) ($input['serial'] ?? ''));
         $serial = $typedSerial === '' ? null : $this->normalizeSerial($typedSerial);
@@ -62,14 +84,16 @@ class CardActivationService
 
         // The attempt row is written in the same transaction as the outcome. Failures are
         // returned (not thrown), so the transaction commits and the attempt is kept.
-        $result = DB::transaction(function () use ($student, $input, $typedSerial, $serial, $method, $device, $ip, &$matchedCardId, &$counted, &$subscriptionIds) {
+        $result = DB::transaction(function () use ($student, $input, $courseIds, $typedSerial, $serial, $method, $device, $ip, &$matchedCardId, &$counted, &$subscriptionIds) {
             // One attempt at a time per student: the freeze count can't be raced past 5.
             $student = Student::whereKey($student->id)->lockForUpdate()->firstOrFail();
 
-            // Checked before the card is touched: a course that can't be opened must not use it up.
-            $course = isset($input['course_id']) && $student->eligibility_status === 'verified'
-                ? $this->credits->openableCourse($student, (int) $input['course_id'])
-                : null;
+            $open = $this->credits->cardCourses($student);
+
+            // Sent again after a lost answer: the courses are already open, and that is not a wrong code.
+            if ($courseIds !== null && array_intersect($courseIds, $open['held'])) {
+                throw AppError::make('course_already_held', 409, 'course_ids');
+            }
 
             // Code only: a match gives the serial, so the log and the alerts work as for any other card.
             if ($typedSerial === '') {
@@ -77,9 +101,13 @@ class CardActivationService
             }
 
             $card = null;
-            $result = $this->evaluate($student, $serial, $input['code'], $method, $device, $card);
+            $result = $this->evaluate($student, $serial, $input['code'], $method, $device, $open, $card);
             $matchedCardId = $card?->id; // set only when serial + code matched
             $counted = ! $result->success && in_array($result->code, config('activation.counted_failures'), true);
+
+            if ($result->success && $courseIds === null) {
+                return ActivationResult::ok($this->preview($card, $open));
+            }
 
             ActivationAttempt::forceCreate([
                 'student_id' => $student->id,
@@ -95,7 +123,7 @@ class CardActivationService
             ]);
 
             if ($result->success) {
-                [$result, $subscriptionIds] = $this->complete($student, $card, $method, $device, $course);
+                [$result, $subscriptionIds] = $this->complete($student, $card, $method, $device, $this->chosen($card, $open, $courseIds), $open['free']);
             } else {
                 $this->afterFailure($student, $serial, $method, $device, $counted, $result);
             }
@@ -107,16 +135,19 @@ class CardActivationService
             return $result;
         });
 
-        $result->success
-            ? CardActivated::dispatch($matchedCardId, $student->id, $subscriptionIds)
-            : ActivationFailed::dispatch($student->id, $result->code, $counted, $device);
+        if (! $result->success) {
+            ActivationFailed::dispatch($student->id, $result->code, $counted, $device);
+        } elseif ($courseIds !== null) {
+            CardActivated::dispatch($matchedCardId, $student->id, $subscriptionIds);
+        }
 
         return $result;
     }
 
     // ---- the ordered checks ------------------------------------------------------------
 
-    private function evaluate(Student $student, ?string $serial, string $code, string $method, string $device, ?Card &$card): ActivationResult
+    /** @param array{locked: list<int>, held: list<int>, free: ?Subscription} $open */
+    private function evaluate(Student $student, ?string $serial, string $code, string $method, string $device, array $open, ?Card &$card): ActivationResult
     {
         // 1. Frozen student or device. Logged, not counted, not evaluated further.
         $until = $this->latest($this->freezeUntil('student_id', $student->id), $this->freezeUntil('device_id', $device));
@@ -127,6 +158,11 @@ class CardActivationService
         // 2. Only verified students may activate.
         if ($student->eligibility_status !== 'verified') {
             return ActivationResult::fail('NOT_VERIFIED', 403);
+        }
+
+        // During a term the free course comes first; a card opens the others.
+        if (($term = Term::current()) && ! $student->subscriptions()->where('term_id', $term->id)->exists()) {
+            return ActivationResult::fail('FREE_COURSE_FIRST', 422);
         }
 
         // Manual entry blocked for this serial. Decided on the serial string alone, so it
@@ -179,13 +215,72 @@ class CardActivationService
             return ActivationResult::fail('USED_ALREADY', 409);
         }
 
+        // 9. A card is opened as a whole, so it must not hold more courses than are left.
+        $count = (int) $batch->tier->course_count;
+        $available = count($open['locked']) + ($open['free'] ? 1 : 0);
+        if ($count > $available) {
+            return ActivationResult::fail('TOO_MANY_COURSES', 422, data: ['course_count' => $count, 'available' => $available]);
+        }
+
         return ActivationResult::ok([]);
+    }
+
+    /**
+     * The free course becomes part of the card only when the locked courses alone are too few for it.
+     *
+     * @param  array{locked: list<int>, held: list<int>, free: ?Subscription}  $open
+     */
+    private function takesFree(Card $card, array $open): bool
+    {
+        return (int) $card->batch->tier->course_count > count($open['locked']);
+    }
+
+    /** @param array{locked: list<int>, held: list<int>, free: ?Subscription} $open */
+    private function preview(Card $card, array $open): array
+    {
+        return [
+            'serial' => $card->serial,
+            'tier' => $card->batch->tier->name,
+            'course_count' => (int) $card->batch->tier->course_count,
+            'free_course_id' => $this->takesFree($card, $open) ? (int) $open['free']->course_id : null,
+        ];
+    }
+
+    /**
+     * The picked courses, if this card may open them. Thrown, not returned: the whole transaction is undone,
+     * so the card stays unused.
+     *
+     * @param  array{locked: list<int>, held: list<int>, free: ?Subscription}  $open
+     * @param  list<int>  $courseIds
+     * @return list<int>
+     */
+    private function chosen(Card $card, array $open, array $courseIds): array
+    {
+        $count = (int) $card->batch->tier->course_count;
+        if (count($courseIds) !== $count) {
+            throw AppError::make('course_count_mismatch', 422, 'course_ids', ['count' => $count], ['course_count' => $count]);
+        }
+
+        $takesFree = $this->takesFree($card, $open);
+        if (! $takesFree && $open['free'] && in_array((int) $open['free']->course_id, $courseIds, true)) {
+            throw AppError::make('course_already_held', 409, 'course_ids');
+        }
+
+        $allowed = $takesFree ? [...$open['locked'], (int) $open['free']->course_id] : $open['locked'];
+        if (array_diff($courseIds, $allowed)) {
+            throw AppError::make('course_not_available', 422, 'course_ids');
+        }
+
+        return $courseIds;
     }
 
     // ---- success ------------------------------------------------------------------------
 
-    /** @return array{0: ActivationResult, 1: list<int>} */
-    private function complete(Student $student, Card $card, string $method, string $device, ?Course $course): array
+    /**
+     * @param  list<int>  $courseIds
+     * @return array{0: ActivationResult, 1: list<int>}
+     */
+    private function complete(Student $student, Card $card, string $method, string $device, array $courseIds, ?Subscription $free): array
     {
         $batch = $card->batch;
         $tier = $batch->tier;
@@ -193,14 +288,19 @@ class CardActivationService
         $card->update(['activated_by' => $student->id, 'activated_at' => now(), 'activation_method' => $method]);
 
         $credits = [];
-        for ($i = 0; $i < (int) $tier->course_count; $i++) {
-            $subscription = Subscription::create([
-                'student_id' => $student->id,
-                'course_id' => $i === 0 ? $course?->id : null, // the others are picked later
-                'source' => Subscription::SOURCE_CARD,
-                'card_id' => $card->id,
-                'expires_at' => now()->addDays((int) $tier->validity_days),
-            ]);
+        $expires = now()->addDays((int) $tier->validity_days);
+        foreach ($courseIds as $courseId) {
+            $fromCard = ['source' => Subscription::SOURCE_CARD, 'card_id' => $card->id];
+            if ($free && (int) $free->course_id === $courseId) {
+                // The same subscription, so its tasks and bookings stay. It keeps its term: the free course of
+                // this term is used. A card never shortens what the student already has.
+                $free->update($fromCard + ['expires_at' => $free->expires_at->max($expires)]);
+                $subscription = $free;
+            } else {
+                $subscription = Subscription::create($fromCard + [
+                    'student_id' => $student->id, 'course_id' => $courseId, 'expires_at' => $expires,
+                ]);
+            }
             $credits[] = ['subscription_id' => $subscription->id, 'course_id' => $subscription->course_id, 'expires_at' => $subscription->expires_at];
         }
 

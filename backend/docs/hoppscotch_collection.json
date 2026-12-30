@@ -4382,7 +4382,7 @@
             "testScript": "pw.test(\"HTTP 403\", () => { pw.expect(pw.response.status).toBe(403); });\npw.test(\"code NOT_VERIFIED\", () => { pw.expect(pw.response.body.code).toBe(\"NOT_VERIFIED\"); });",
             "body": {
               "contentType": "application/json",
-              "body": "{\n  \"serial\": \"<<app_serial_1>>\",\n  \"code\": \"<<app_code_1>>\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"platform\": \"android\"\n}"
+              "body": "{\n  \"serial\": \"<<app_serial_1>>\",\n  \"code\": \"<<app_code_1>>\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"platform\": \"android\",\n  \"course_ids\": [\n    1\n  ]\n}"
             }
           },
           {
@@ -4488,8 +4488,33 @@
           },
           {
             "v": "1",
-            "name": "Activate card 1 by QR",
-            "endpoint": "<<base_url>>/api/app/v1/activations",
+            "name": "Courses I can pick (saves app_course_a / app_course_b / templates)",
+            "endpoint": "<<base_url>>/api/app/v1/courses/available",
+            "method": "GET",
+            "params": [],
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "active": true
+              }
+            ],
+            "auth": {
+              "authType": "bearer",
+              "authActive": true,
+              "token": "<<student_token>>"
+            },
+            "preRequestScript": "",
+            "testScript": "const d = pw.response.body.data;\nconst a = d.reduce((x, y) => (y.templates.length > x.templates.length ? y : x));\nconst b = d.find(c => c.id !== a.id);\npw.env.set(\"app_course_a\", String(a.id));\npw.env.set(\"app_course_b\", String(b.id));\npw.env.set(\"app_tpl_1\", String(a.templates[0].id));\npw.env.set(\"app_tpl_2\", String(a.templates[1].id));\npw.env.set(\"app_tpl_other\", String(b.templates[0].id));\npw.test(\"HTTP 200\", () => { pw.expect(pw.response.status).toBe(200); });",
+            "body": {
+              "contentType": null,
+              "body": null
+            }
+          },
+          {
+            "v": "1",
+            "name": "Check card 1 (what it opens; the card stays unused)",
+            "endpoint": "<<base_url>>/api/app/v1/activations/check",
             "method": "POST",
             "params": [],
             "headers": [
@@ -4505,7 +4530,7 @@
               "token": "<<student_token>>"
             },
             "preRequestScript": "",
-            "testScript": "pw.test(\"HTTP 201\", () => { pw.expect(pw.response.status).toBe(201); });",
+            "testScript": "pw.test(\"HTTP 200\", () => { pw.expect(pw.response.status).toBe(200); });",
             "body": {
               "contentType": "application/json",
               "body": "{\n  \"serial\": \"<<app_serial_1>>\",\n  \"code\": \"<<app_code_1>>\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"platform\": \"android\"\n}"
@@ -4513,7 +4538,7 @@
           },
           {
             "v": "1",
-            "name": "Activate card 2 by backup code (manual)",
+            "name": "✗ 422 Card 1 with too many courses (course_count_mismatch)",
             "endpoint": "<<base_url>>/api/app/v1/activations",
             "method": "POST",
             "params": [],
@@ -4530,16 +4555,66 @@
               "token": "<<student_token>>"
             },
             "preRequestScript": "",
-            "testScript": "pw.test(\"HTTP 201\", () => { pw.expect(pw.response.status).toBe(201); });",
+            "testScript": "pw.test(\"HTTP 422\", () => { pw.expect(pw.response.status).toBe(422); });\npw.test(\"code course_count_mismatch\", () => { pw.expect(pw.response.body.code).toBe(\"course_count_mismatch\"); });",
             "body": {
               "contentType": "application/json",
-              "body": "{\n  \"serial\": \"<<app_serial_2>>\",\n  \"code\": \"<<app_backup_2>>\",\n  \"method\": \"manual\",\n  \"device_id\": \"hopp-phone-1\",\n  \"platform\": \"android\"\n}"
+              "body": "{\n  \"serial\": \"<<app_serial_1>>\",\n  \"code\": \"<<app_code_1>>\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"platform\": \"android\",\n  \"course_ids\": [\n    \"<<app_course_a>>\",\n    \"<<app_course_b>>\"\n  ]\n}"
+            }
+          },
+          {
+            "v": "1",
+            "name": "Activate card 1 by QR, opens course A (saves app_sub_1)",
+            "endpoint": "<<base_url>>/api/app/v1/activations",
+            "method": "POST",
+            "params": [],
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "active": true
+              }
+            ],
+            "auth": {
+              "authType": "bearer",
+              "authActive": true,
+              "token": "<<student_token>>"
+            },
+            "preRequestScript": "",
+            "testScript": "pw.env.set(\"app_sub_1\", String(pw.response.body.credits[0].subscription_id));\npw.test(\"HTTP 201\", () => { pw.expect(pw.response.status).toBe(201); });",
+            "body": {
+              "contentType": "application/json",
+              "body": "{\n  \"serial\": \"<<app_serial_1>>\",\n  \"code\": \"<<app_code_1>>\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"platform\": \"android\",\n  \"course_ids\": [\n    \"<<app_course_a>>\"\n  ]\n}"
+            }
+          },
+          {
+            "v": "1",
+            "name": "Activate card 2 by backup code (manual), opens course B (saves app_sub_2)",
+            "endpoint": "<<base_url>>/api/app/v1/activations",
+            "method": "POST",
+            "params": [],
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "active": true
+              }
+            ],
+            "auth": {
+              "authType": "bearer",
+              "authActive": true,
+              "token": "<<student_token>>"
+            },
+            "preRequestScript": "",
+            "testScript": "pw.env.set(\"app_sub_2\", String(pw.response.body.credits[0].subscription_id));\npw.test(\"HTTP 201\", () => { pw.expect(pw.response.status).toBe(201); });",
+            "body": {
+              "contentType": "application/json",
+              "body": "{\n  \"serial\": \"<<app_serial_2>>\",\n  \"code\": \"<<app_backup_2>>\",\n  \"method\": \"manual\",\n  \"device_id\": \"hopp-phone-1\",\n  \"platform\": \"android\",\n  \"course_ids\": [\n    \"<<app_course_b>>\"\n  ]\n}"
             }
           },
           {
             "v": "1",
             "name": "✗ 409 Card 1 again (USED_ALREADY)",
-            "endpoint": "<<base_url>>/api/app/v1/activations",
+            "endpoint": "<<base_url>>/api/app/v1/activations/check",
             "method": "POST",
             "params": [],
             "headers": [
@@ -4583,7 +4658,7 @@
             "testScript": "pw.test(\"HTTP 422\", () => { pw.expect(pw.response.status).toBe(422); });\npw.test(\"code CODE_INVALID\", () => { pw.expect(pw.response.body.code).toBe(\"CODE_INVALID\"); });",
             "body": {
               "contentType": "application/json",
-              "body": "{\n  \"serial\": \"<<app_serial_3>>\",\n  \"code\": \"WRONGCODE\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\"\n}"
+              "body": "{\n  \"serial\": \"<<app_serial_3>>\",\n  \"code\": \"WRONGCODE\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"course_ids\": [\n    999999\n  ]\n}"
             }
           },
           {
@@ -4608,7 +4683,7 @@
             "testScript": "pw.test(\"HTTP 422\", () => { pw.expect(pw.response.status).toBe(422); });\npw.test(\"code CODE_INVALID\", () => { pw.expect(pw.response.body.code).toBe(\"CODE_INVALID\"); });",
             "body": {
               "contentType": "application/json",
-              "body": "{\n  \"serial\": \"DM-999999\",\n  \"code\": \"WRONGCODE\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\"\n}"
+              "body": "{\n  \"serial\": \"DM-999999\",\n  \"code\": \"WRONGCODE\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"course_ids\": [\n    999999\n  ]\n}"
             }
           },
           {
@@ -4633,7 +4708,7 @@
             "testScript": "pw.test(\"HTTP 422\", () => { pw.expect(pw.response.status).toBe(422); });\npw.test(\"code BATCH_DISABLED\", () => { pw.expect(pw.response.body.code).toBe(\"BATCH_DISABLED\"); });",
             "body": {
               "contentType": "application/json",
-              "body": "{\n  \"serial\": \"<<old_serial_1>>\",\n  \"code\": \"<<old_code_1>>\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"platform\": \"android\"\n}"
+              "body": "{\n  \"serial\": \"<<old_serial_1>>\",\n  \"code\": \"<<old_code_1>>\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"platform\": \"android\",\n  \"course_ids\": [\n    999999\n  ]\n}"
             }
           },
           {
@@ -4658,7 +4733,7 @@
             "testScript": "pw.test(\"HTTP 422\", () => { pw.expect(pw.response.status).toBe(422); });\npw.test(\"code validation_failed\", () => { pw.expect(pw.response.body.code).toBe(\"validation_failed\"); });",
             "body": {
               "contentType": "application/json",
-              "body": "{\n  \"serial\": \"<<app_serial_3>>\",\n  \"code\": \"X\",\n  \"method\": \"qr\"\n}"
+              "body": "{\n  \"serial\": \"<<app_serial_3>>\",\n  \"code\": \"X\",\n  \"method\": \"qr\",\n  \"course_ids\": [\n    1\n  ]\n}"
             }
           },
           {
@@ -4683,7 +4758,7 @@
             "testScript": "pw.test(\"HTTP 422\", () => { pw.expect(pw.response.status).toBe(422); });\npw.test(\"code CODE_INVALID\", () => { pw.expect(pw.response.body.code).toBe(\"CODE_INVALID\"); });",
             "body": {
               "contentType": "application/json",
-              "body": "{\n  \"serial\": \"<<app_serial_3>>\",\n  \"code\": \"WRONGCODE4\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\"\n}"
+              "body": "{\n  \"serial\": \"<<app_serial_3>>\",\n  \"code\": \"WRONGCODE4\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"course_ids\": [\n    999999\n  ]\n}"
             }
           },
           {
@@ -4708,7 +4783,7 @@
             "testScript": "pw.test(\"HTTP 422\", () => { pw.expect(pw.response.status).toBe(422); });\npw.test(\"code CODE_INVALID\", () => { pw.expect(pw.response.body.code).toBe(\"CODE_INVALID\"); });",
             "body": {
               "contentType": "application/json",
-              "body": "{\n  \"serial\": \"<<app_serial_3>>\",\n  \"code\": \"WRONGCODE5\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\"\n}"
+              "body": "{\n  \"serial\": \"<<app_serial_3>>\",\n  \"code\": \"WRONGCODE5\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"course_ids\": [\n    999999\n  ]\n}"
             }
           },
           {
@@ -4733,7 +4808,7 @@
             "testScript": "pw.test(\"HTTP 429\", () => { pw.expect(pw.response.status).toBe(429); });\npw.test(\"code RATE_LIMITED\", () => { pw.expect(pw.response.body.code).toBe(\"RATE_LIMITED\"); });",
             "body": {
               "contentType": "application/json",
-              "body": "{\n  \"serial\": \"<<app_serial_3>>\",\n  \"code\": \"<<app_code_3>>\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"platform\": \"android\"\n}"
+              "body": "{\n  \"serial\": \"<<app_serial_3>>\",\n  \"code\": \"<<app_code_3>>\",\n  \"method\": \"qr\",\n  \"device_id\": \"hopp-phone-1\",\n  \"platform\": \"android\",\n  \"course_ids\": [\n    999999\n  ]\n}"
             }
           },
           {
@@ -4968,7 +5043,7 @@
           },
           {
             "v": "1",
-            "name": "My credits (2 unassigned card credits; saves app_sub_1, app_sub_2)",
+            "name": "My courses (2, opened with cards)",
             "endpoint": "<<base_url>>/api/app/v1/subscriptions",
             "method": "GET",
             "params": [],
@@ -4985,32 +5060,7 @@
               "token": "<<student_token>>"
             },
             "preRequestScript": "",
-            "testScript": "const d = pw.response.body.data;\npw.env.set(\"app_sub_1\", String(d[0].id));\npw.env.set(\"app_sub_2\", String(d[1].id));\npw.test(\"both unassigned\", () => { pw.expect(d[0].state).toBe(\"unassigned\"); pw.expect(d[1].state).toBe(\"unassigned\"); });\npw.test(\"HTTP 200\", () => { pw.expect(pw.response.status).toBe(200); });",
-            "body": {
-              "contentType": null,
-              "body": null
-            }
-          },
-          {
-            "v": "1",
-            "name": "Courses I can pick (saves app_course_a / app_course_b / templates)",
-            "endpoint": "<<base_url>>/api/app/v1/courses/available",
-            "method": "GET",
-            "params": [],
-            "headers": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "active": true
-              }
-            ],
-            "auth": {
-              "authType": "bearer",
-              "authActive": true,
-              "token": "<<student_token>>"
-            },
-            "preRequestScript": "",
-            "testScript": "const d = pw.response.body.data;\nconst a = d.reduce((x, y) => (y.templates.length > x.templates.length ? y : x));\nconst b = d.find(c => c.id !== a.id);\npw.env.set(\"app_course_a\", String(a.id));\npw.env.set(\"app_course_b\", String(b.id));\npw.env.set(\"app_tpl_1\", String(a.templates[0].id));\npw.env.set(\"app_tpl_2\", String(a.templates[1].id));\npw.env.set(\"app_tpl_other\", String(b.templates[0].id));\npw.test(\"HTTP 200\", () => { pw.expect(pw.response.status).toBe(200); });",
+            "testScript": "const d = pw.response.body.data;\npw.test(\"both open\", () => { pw.expect(d[0].state).toBe(\"active\"); pw.expect(d[1].state).toBe(\"active\"); });\npw.test(\"HTTP 200\", () => { pw.expect(pw.response.status).toBe(200); });",
             "body": {
               "contentType": null,
               "body": null
@@ -5068,57 +5118,7 @@
           },
           {
             "v": "1",
-            "name": "✗ 422 Pick a 4th-year course (course_not_available)",
-            "endpoint": "<<base_url>>/api/app/v1/subscriptions/<<app_sub_1>>/course",
-            "method": "POST",
-            "params": [],
-            "headers": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "active": true
-              }
-            ],
-            "auth": {
-              "authType": "bearer",
-              "authActive": true,
-              "token": "<<student_token>>"
-            },
-            "preRequestScript": "",
-            "testScript": "pw.test(\"HTTP 422\", () => { pw.expect(pw.response.status).toBe(422); });\npw.test(\"code course_not_available\", () => { pw.expect(pw.response.body.code).toBe(\"course_not_available\"); });",
-            "body": {
-              "contentType": "application/json",
-              "body": "{\n  \"course_id\": \"<<course_id>>\"\n}"
-            }
-          },
-          {
-            "v": "1",
-            "name": "Pick course A with credit 1",
-            "endpoint": "<<base_url>>/api/app/v1/subscriptions/<<app_sub_1>>/course",
-            "method": "POST",
-            "params": [],
-            "headers": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "active": true
-              }
-            ],
-            "auth": {
-              "authType": "bearer",
-              "authActive": true,
-              "token": "<<student_token>>"
-            },
-            "preRequestScript": "",
-            "testScript": "pw.test(\"HTTP 200\", () => { pw.expect(pw.response.status).toBe(200); });",
-            "body": {
-              "contentType": "application/json",
-              "body": "{\n  \"course_id\": \"<<app_course_a>>\"\n}"
-            }
-          },
-          {
-            "v": "1",
-            "name": "✗ 409 Change the course of credit 1 (course_already_chosen)",
+            "name": "✗ 409 Change an open course (course_already_chosen)",
             "endpoint": "<<base_url>>/api/app/v1/subscriptions/<<app_sub_1>>/course",
             "method": "POST",
             "params": [],
@@ -5139,31 +5139,6 @@
             "body": {
               "contentType": "application/json",
               "body": "{\n  \"course_id\": \"<<app_course_b>>\"\n}"
-            }
-          },
-          {
-            "v": "1",
-            "name": "✗ 409 Course A again with credit 2 (course_already_held)",
-            "endpoint": "<<base_url>>/api/app/v1/subscriptions/<<app_sub_2>>/course",
-            "method": "POST",
-            "params": [],
-            "headers": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "active": true
-              }
-            ],
-            "auth": {
-              "authType": "bearer",
-              "authActive": true,
-              "token": "<<student_token>>"
-            },
-            "preRequestScript": "",
-            "testScript": "pw.test(\"HTTP 409\", () => { pw.expect(pw.response.status).toBe(409); });\npw.test(\"code course_already_held\", () => { pw.expect(pw.response.body.code).toBe(\"course_already_held\"); });",
-            "body": {
-              "contentType": "application/json",
-              "body": "{\n  \"course_id\": \"<<app_course_a>>\"\n}"
             }
           },
           {
@@ -5214,31 +5189,6 @@
             "body": {
               "contentType": null,
               "body": null
-            }
-          },
-          {
-            "v": "1",
-            "name": "✗ 422 Add a task on an unassigned credit (course_not_chosen)",
-            "endpoint": "<<base_url>>/api/app/v1/subscriptions/<<app_sub_2>>/tasks",
-            "method": "POST",
-            "params": [],
-            "headers": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "active": true
-              }
-            ],
-            "auth": {
-              "authType": "bearer",
-              "authActive": true,
-              "token": "<<student_token>>"
-            },
-            "preRequestScript": "",
-            "testScript": "pw.test(\"HTTP 422\", () => { pw.expect(pw.response.status).toBe(422); });\npw.test(\"code course_not_chosen\", () => { pw.expect(pw.response.body.code).toBe(\"course_not_chosen\"); });",
-            "body": {
-              "contentType": "application/json",
-              "body": "{\n  \"definition_id\": \"<<app_tpl_1>>\",\n  \"description\": \"Class II cavity on a lower molar\",\n  \"required_patients\": 1\n}"
             }
           },
           {

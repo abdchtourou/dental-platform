@@ -51,7 +51,7 @@ const locked = computed(() => props.free && !props.verified)
       block
       variant="on-brand"
       :disabled="locked"
-      :to="{ name: free ? 'student-free' : 'student-courses' }"
+      :to="{ name: free ? 'student-free' : 'student-subscribe' }"
     >
       <template #icon><FigmaIcon :icon="locked ? IconLock : icon" /></template>
       {{ $t(locked ? 'free.card.locked' : free ? 'free.choose' : 'home.openWithCard') }}

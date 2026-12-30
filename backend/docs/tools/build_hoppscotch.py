@@ -391,7 +391,8 @@ dashboard = folder("Dashboard", [
 ])
 
 A = "api/app/v1"
-activate = lambda serial, code, method="qr", device="hopp-phone-1": {"serial": f"<<{serial}>>", "code": f"<<{code}>>", "method": method, "device_id": device, "platform": "android"}
+card = lambda serial, code, method="qr", device="hopp-phone-1": {"serial": f"<<{serial}>>", "code": f"<<{code}>>", "method": method, "device_id": device, "platform": "android"}
+activate = lambda serial, code, method="qr", course="app_course_a": card(serial, code, method) | {"course_ids": [f"<<{course}>>"]}
 student_app = folder("Student app", [
     # Admin prepares cards for the app: a batch delivered to the seeded consignment office.
     req("Admin – create a batch for the app (saves app_batch_id)", "POST", "/batches", B,
@@ -418,7 +419,7 @@ student_app = folder("Student app", [
     req("Student me", "GET", "<<base_url>>/api/student/me", "api/student/me", auth="student_token", raw_url=True, test=expect(200)),
     req("Verification status (before upload)", "GET", "<<base_url>>/" + A + "/verification", A + "/verification", auth="student_token", raw_url=True, test=expect(200)),
     req("✗ 403 Activate before verification (NOT_VERIFIED)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
-        auth="student_token", raw_url=True, body=activate("app_serial_1", "app_code_1"), test=expect(403, "NOT_VERIFIED")),
+        auth="student_token", raw_url=True, body=card("app_serial_1", "app_code_1") | {"course_ids": [1]}, test=expect(403, "NOT_VERIFIED")),
     req("Upload ID document (multipart: pick an image or PDF; saves app_verification_id)", "POST", "<<base_url>>/" + A + "/verification", A + "/verification",
         auth="student_token", raw_url=True, body=multipart({"document_type": "university_card", "document": None}),
         test=save("app_verification_id", "pw.response.body.request_id") + "\n" + expect(201)),
@@ -426,30 +427,48 @@ student_app = folder("Student app", [
         auth="student_token", raw_url=True, body=multipart({"document_type": "university_card", "document": None}), test=expect(409, "verification_pending")),
     req("Admin – approve the student (auditor)", "POST", "/verifications/<<app_verification_id>>/decision", V + "/{verification}/decision",
         auth="auditor_token", body={"decision": "approved"}, test=expect(200)),
-    req("Activate card 1 by QR", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
-        auth="student_token", raw_url=True, body=activate("app_serial_1", "app_code_1"), test=expect(201)),
-    req("Activate card 2 by backup code (manual)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
-        auth="student_token", raw_url=True, body=activate("app_serial_2", "app_backup_2", "manual"), test=expect(201)),
-    req("✗ 409 Card 1 again (USED_ALREADY)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
-        auth="student_token", raw_url=True, body=activate("app_serial_1", "app_code_1"), test=expect(409, "USED_ALREADY")),
+    req("Courses I can pick (saves app_course_a / app_course_b / templates)", "GET", "<<base_url>>/" + A + "/courses/available", A + "/courses/available",
+        auth="student_token", raw_url=True,
+        test='''const d = pw.response.body.data;
+const a = d.reduce((x, y) => (y.templates.length > x.templates.length ? y : x));
+const b = d.find(c => c.id !== a.id);
+pw.env.set("app_course_a", String(a.id));
+pw.env.set("app_course_b", String(b.id));
+pw.env.set("app_tpl_1", String(a.templates[0].id));
+pw.env.set("app_tpl_2", String(a.templates[1].id));
+pw.env.set("app_tpl_other", String(b.templates[0].id));
+''' + expect(200)),
+    req("Check card 1 (what it opens; the card stays unused)", "POST", "<<base_url>>/" + A + "/activations/check", A + "/activations/check",
+        auth="student_token", raw_url=True, body=card("app_serial_1", "app_code_1"), test=expect(200)),
+    req("✗ 422 Card 1 with too many courses (course_count_mismatch)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
+        auth="student_token", raw_url=True, body=card("app_serial_1", "app_code_1") | {"course_ids": ["<<app_course_a>>", "<<app_course_b>>"]},
+        test=expect(422, "course_count_mismatch")),
+    req("Activate card 1 by QR, opens course A (saves app_sub_1)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
+        auth="student_token", raw_url=True, body=activate("app_serial_1", "app_code_1"),
+        test=save("app_sub_1", "pw.response.body.credits[0].subscription_id") + "\n" + expect(201)),
+    req("Activate card 2 by backup code (manual), opens course B (saves app_sub_2)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
+        auth="student_token", raw_url=True, body=activate("app_serial_2", "app_backup_2", "manual", "app_course_b"),
+        test=save("app_sub_2", "pw.response.body.credits[0].subscription_id") + "\n" + expect(201)),
+    req("✗ 409 Card 1 again (USED_ALREADY)", "POST", "<<base_url>>/" + A + "/activations/check", A + "/activations/check",
+        auth="student_token", raw_url=True, body=card("app_serial_1", "app_code_1"), test=expect(409, "USED_ALREADY")),
     req("✗ 422 Wrong code (CODE_INVALID)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
-        auth="student_token", raw_url=True, body={"serial": "<<app_serial_3>>", "code": "WRONGCODE", "method": "qr", "device_id": "hopp-phone-1"},
+        auth="student_token", raw_url=True, body={"serial": "<<app_serial_3>>", "code": "WRONGCODE", "method": "qr", "device_id": "hopp-phone-1", "course_ids": [999999]},
         test=expect(422, "CODE_INVALID")),
     req("✗ 422 Unknown serial (same answer: CODE_INVALID)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
-        auth="student_token", raw_url=True, body={"serial": "DM-999999", "code": "WRONGCODE", "method": "qr", "device_id": "hopp-phone-1"},
+        auth="student_token", raw_url=True, body={"serial": "DM-999999", "code": "WRONGCODE", "method": "qr", "device_id": "hopp-phone-1", "course_ids": [999999]},
         test=expect(422, "CODE_INVALID")),
     req("✗ 422 Card from the disabled batch (BATCH_DISABLED)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
-        auth="student_token", raw_url=True, body=activate("old_serial_1", "old_code_1"), test=expect(422, "BATCH_DISABLED")),
+        auth="student_token", raw_url=True, body=card("old_serial_1", "old_code_1") | {"course_ids": [999999]}, test=expect(422, "BATCH_DISABLED")),
     req("✗ 422 Activation – missing device_id", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
-        auth="student_token", raw_url=True, body={"serial": "<<app_serial_3>>", "code": "X", "method": "qr"}, test=expect(422, "validation_failed")),
+        auth="student_token", raw_url=True, body={"serial": "<<app_serial_3>>", "code": "X", "method": "qr", "course_ids": [1]}, test=expect(422, "validation_failed")),
     req("✗ 422 Wrong code again (4th counted failure)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
-        auth="student_token", raw_url=True, body={"serial": "<<app_serial_3>>", "code": "WRONGCODE4", "method": "qr", "device_id": "hopp-phone-1"},
+        auth="student_token", raw_url=True, body={"serial": "<<app_serial_3>>", "code": "WRONGCODE4", "method": "qr", "device_id": "hopp-phone-1", "course_ids": [999999]},
         test=expect(422, "CODE_INVALID")),
     req("✗ 422 Wrong code again (5th: the freeze starts)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
-        auth="student_token", raw_url=True, body={"serial": "<<app_serial_3>>", "code": "WRONGCODE5", "method": "qr", "device_id": "hopp-phone-1"},
+        auth="student_token", raw_url=True, body={"serial": "<<app_serial_3>>", "code": "WRONGCODE5", "method": "qr", "device_id": "hopp-phone-1", "course_ids": [999999]},
         test=expect(422, "CODE_INVALID")),
     req("✗ 429 Frozen for 15 minutes, even with the right code (RATE_LIMITED)", "POST", "<<base_url>>/" + A + "/activations", A + "/activations",
-        auth="student_token", raw_url=True, body=activate("app_serial_3", "app_code_3"), test=expect(429, "RATE_LIMITED")),
+        auth="student_token", raw_url=True, body=card("app_serial_3", "app_code_3") | {"course_ids": [999999]}, test=expect(429, "RATE_LIMITED")),
     req("Verification status (verified)", "GET", "<<base_url>>/" + A + "/verification", A + "/verification", auth="student_token", raw_url=True, test=expect(200)),
     req("✗ 409 Upload after verification", "POST", "<<base_url>>/" + A + "/verification", A + "/verification",
         auth="student_token", raw_url=True, body=multipart({"document_type": "university_card", "document": None}), test=expect(409, "already_verified")),
@@ -472,46 +491,23 @@ student_tasks = folder("Student – credits, courses, tasks", [
         test='pw.env.set("student2_token", pw.response.body.token);\n' + expect(200)),
     req("✗ 403 Credits – unverified student (not_verified)", "GET", T + "/subscriptions", A + "/subscriptions",
         auth="student2_token", raw_url=True, test=expect(403, "not_verified")),
-    req("My credits (2 unassigned card credits; saves app_sub_1, app_sub_2)", "GET", T + "/subscriptions", A + "/subscriptions",
+    req("My courses (2, opened with cards)", "GET", T + "/subscriptions", A + "/subscriptions",
         auth="student_token", raw_url=True,
         test=js('''
 const d = pw.response.body.data;
-pw.env.set("app_sub_1", String(d[0].id));
-pw.env.set("app_sub_2", String(d[1].id));
-pw.test("both unassigned", () => { pw.expect(d[0].state).toBe("unassigned"); pw.expect(d[1].state).toBe("unassigned"); });
-''') + expect(200)),
-    req("Courses I can pick (saves app_course_a / app_course_b / templates)", "GET", T + "/courses/available", A + "/courses/available",
-        auth="student_token", raw_url=True,
-        test=js('''
-const d = pw.response.body.data;
-const a = d.reduce((x, y) => (y.templates.length > x.templates.length ? y : x));
-const b = d.find(c => c.id !== a.id);
-pw.env.set("app_course_a", String(a.id));
-pw.env.set("app_course_b", String(b.id));
-pw.env.set("app_tpl_1", String(a.templates[0].id));
-pw.env.set("app_tpl_2", String(a.templates[1].id));
-pw.env.set("app_tpl_other", String(b.templates[0].id));
+pw.test("both open", () => { pw.expect(d[0].state).toBe("active"); pw.expect(d[1].state).toBe("active"); });
 ''') + expect(200)),
     req("Free course of the current term (status)", "GET", T + "/free-course", A + "/free-course",
         auth="student_token", raw_url=True, test=expect(200)),
     req("✗ Choose a free course that does not exist (422, or 409 without a running term)", "PUT", T + "/free-course", A + "/free-course",
         auth="student_token", raw_url=True, body={"course_id": 999999},
         test='pw.test("409 or 422", () => { pw.expect([409, 422].includes(pw.response.status)).toBe(true); });'),
-    req("✗ 422 Pick a 4th-year course (course_not_available)", "POST", T + "/subscriptions/<<app_sub_1>>/course", A + "/subscriptions/{subscription}/course",
-        auth="student_token", raw_url=True, body={"course_id": "<<course_id>>"}, test=expect(422, "course_not_available")),
-    req("Pick course A with credit 1", "POST", T + "/subscriptions/<<app_sub_1>>/course", A + "/subscriptions/{subscription}/course",
-        auth="student_token", raw_url=True, body={"course_id": "<<app_course_a>>"}, test=expect(200)),
-    req("✗ 409 Change the course of credit 1 (course_already_chosen)", "POST", T + "/subscriptions/<<app_sub_1>>/course", A + "/subscriptions/{subscription}/course",
+    req("✗ 409 Change an open course (course_already_chosen)", "POST", T + "/subscriptions/<<app_sub_1>>/course", A + "/subscriptions/{subscription}/course",
         auth="student_token", raw_url=True, body={"course_id": "<<app_course_b>>"}, test=expect(409, "course_already_chosen")),
-    req("✗ 409 Course A again with credit 2 (course_already_held)", "POST", T + "/subscriptions/<<app_sub_2>>/course", A + "/subscriptions/{subscription}/course",
-        auth="student_token", raw_url=True, body={"course_id": "<<app_course_a>>"}, test=expect(409, "course_already_held")),
     req("✗ 404 Someone else's credit (Omar's, id 1)", "GET", T + "/subscriptions/1", A + "/subscriptions/{subscription}",
         auth="student_token", raw_url=True, test=expect(404, "not_found")),
     req("Credit 1 with tasks and available templates", "GET", T + "/subscriptions/<<app_sub_1>>", A + "/subscriptions/{subscription}",
         auth="student_token", raw_url=True, test=expect(200)),
-    req("✗ 422 Add a task on an unassigned credit (course_not_chosen)", "POST", T + "/subscriptions/<<app_sub_2>>/tasks", A + "/subscriptions/{subscription}/tasks",
-        auth="student_token", raw_url=True, body={"definition_id": "<<app_tpl_1>>", "description": "Class II cavity on a lower molar", "required_patients": 1},
-        test=expect(422, "course_not_chosen")),
     req("Add task A (no photos; saves app_task_id)", "POST", T + "/subscriptions/<<app_sub_1>>/tasks", A + "/subscriptions/{subscription}/tasks",
         auth="student_token", raw_url=True, body={"definition_id": "<<app_tpl_1>>", "description": "حشوة صنف ثاني على رحى سفلية", "required_patients": 1},
         test=save("app_task_id", "pw.response.body.id") + "\n" + expect(201)),

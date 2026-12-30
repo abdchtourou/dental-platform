@@ -24,8 +24,8 @@ import IconTooth from '@/assets/figma/tooth.svg?component'
 
 const route = useRoute()
 const session = useSessionStore()
-const { verified, credits } = useStudentStatus()
-const { canChoose, chosen } = useFreeCourse()
+const { verified, credits, courseSubscriptions } = useStudentStatus()
+const { canChoose } = useFreeCourse()
 
 const courses = useQuery({
   queryKey: ['student', 'courses'],
@@ -41,6 +41,10 @@ const details = computed(() =>
   ]
     .filter(Boolean)
     .join(' · '),
+)
+/** A free course that a card took in is not free any more. */
+const isFree = computed(() =>
+  courseSubscriptions.value.some((s) => s.course?.id === course.value?.id && s.source === 'free'),
 )
 const cap = (n: number) =>
   n === 2 ? t('course.capTwo') : t('course.cap', { patients: counted('patients', n) })
@@ -80,7 +84,7 @@ const cap = (n: number) =>
       <AppButton v-if="course.already_picked" block variant="soft" :to="{ name: 'student-tasks' }">
         <template #icon>
           <AppPill tone="succ">
-            {{ $t(chosen?.course.id === course.id ? 'myCourses.free' : 'course.subscribed') }}
+            {{ $t(isFree ? 'myCourses.free' : 'course.subscribed') }}
           </AppPill>
         </template>
         {{ $t('course.toTasks') }}

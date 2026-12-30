@@ -1857,7 +1857,7 @@
         },
         "/admin/logout": {
             "post": {
-                "operationId": "auth.session.logout_50",
+                "operationId": "auth.session.logout_51",
                 "summary": "Revokes the token used for this request",
                 "tags": [
                     "Admin: Session"
@@ -1898,7 +1898,7 @@
         },
         "/admin/logout-all": {
             "post": {
-                "operationId": "auth.session.logoutAll_51",
+                "operationId": "auth.session.logoutAll_52",
                 "summary": "Revokes every token of this user (all devices)",
                 "tags": [
                     "Admin: Session"
@@ -3841,7 +3841,7 @@
                 ]
             },
             "put": {
-                "operationId": "admin.university.update_109",
+                "operationId": "admin.university.update_110",
                 "tags": [
                     "Admin: University"
                 ],
@@ -3928,7 +3928,7 @@
                 ]
             },
             "patch": {
-                "operationId": "admin.university.update_110",
+                "operationId": "admin.university.update_111",
                 "tags": [
                     "Admin: University"
                 ],
@@ -4823,62 +4823,16 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "serial": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "description": "A typed card needs its secret code only; the QR holds both.",
-                                        "maxLength": 64
-                                    },
-                                    "code": {
-                                        "type": "string",
-                                        "maxLength": 128
-                                    },
-                                    "method": {
-                                        "type": "string",
-                                        "enum": [
-                                            "qr",
-                                            "manual"
-                                        ]
-                                    },
-                                    "device_id": {
-                                        "type": "string",
-                                        "maxLength": 191
-                                    },
-                                    "course_id": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ],
-                                        "description": "Optional: the course the card opens."
-                                    },
-                                    "platform": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "description": "Optional, for the admin activation log. Lower-cased before validation.",
-                                        "enum": [
-                                            "android",
-                                            "ios",
-                                            null
-                                        ]
-                                    }
-                                },
-                                "required": [
-                                    "code",
-                                    "method",
-                                    "device_id"
-                                ]
+                                "$ref": "#/components/schemas/ActivateCardRequest"
                             },
                             "example": {
                                 "serial": "DM-000123",
                                 "code": "K7Q2…activation code",
                                 "method": "qr",
-                                "device_id": "b9f2c1e0-installation-id"
+                                "device_id": "b9f2c1e0-installation-id",
+                                "course_ids": [
+                                    2
+                                ]
                             }
                         }
                     }
@@ -4912,10 +4866,7 @@
                                                         "type": "integer"
                                                     },
                                                     "course_id": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
+                                                        "type": "integer"
                                                     },
                                                     "expires_at": {
                                                         "type": "string"
@@ -4935,7 +4886,7 @@
                                             "credits": [
                                                 {
                                                     "subscription_id": 5,
-                                                    "course_id": null,
+                                                    "course_id": 2,
                                                     "expires_at": "2027-05-24T10:00:00.000000Z"
                                                 }
                                             ]
@@ -4966,7 +4917,92 @@
                         "studentBearer": []
                     }
                 ],
-                "description": "The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code; the serial is then optional. Optional course_id: opens that course with the card in the same step (422 course_not_available / 409 course_already_held leave the card unused). Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 CODE_INVALID / BATCH_DISABLED / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after)."
+                "description": "The QR under the scratch layer holds `v1:<serial>:<activation_code>`: split it and send method=qr. With method=manual send the printed backup code; the serial is then optional. course_ids: exactly as many as the card opens, all opened in the same step; when /activations/check answers a free_course_id it is one of them and that subscription becomes a card one, with its tasks and bookings. 422 course_count_mismatch / course_not_available and 409 course_already_held leave the card unused. Failures: 403 NOT_VERIFIED, 409 USED_ALREADY, 422 FREE_COURSE_FIRST / CODE_INVALID / BATCH_DISABLED / TOO_MANY_COURSES (course_count, available) / …, 423 MANUAL_ENTRY_BLOCKED, 429 RATE_LIMITED (retry_after)."
+            }
+        },
+        "/app/v1/activations/check": {
+            "post": {
+                "operationId": "activation.check",
+                "summary": "What the card opens, without using it",
+                "tags": [
+                    "Student app: Activation"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CheckCardRequest"
+                            },
+                            "example": {
+                                "serial": "DM-000123",
+                                "code": "K7Q2…activation code",
+                                "method": "qr",
+                                "device_id": "b9f2c1e0-installation-id"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "serial": {
+                                            "type": "string"
+                                        },
+                                        "tier": {
+                                            "type": "string"
+                                        },
+                                        "course_count": {
+                                            "type": "integer"
+                                        },
+                                        "free_course_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "examples": {
+                                    "valid": {
+                                        "value": {
+                                            "serial": "DM-000123",
+                                            "tier": "٣ مواد",
+                                            "course_count": 3,
+                                            "free_course_id": null
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "security": [
+                    {
+                        "studentBearer": []
+                    }
+                ],
+                "description": "Checks a card without using it, so that the student can pick its courses. Same body as /activations without course_ids, same failures; a failed check counts like a failed activation. free_course_id: the free course, when the card needs it to be complete (null otherwise)."
             }
         },
         "/app/v1/bookings": {
@@ -8848,7 +8884,7 @@
         },
         "/patient/logout": {
             "post": {
-                "operationId": "auth.session.logout_44",
+                "operationId": "auth.session.logout_45",
                 "summary": "Revokes the token used for this request",
                 "tags": [
                     "Patient app: Session"
@@ -8905,7 +8941,7 @@
         },
         "/patient/logout-all": {
             "post": {
-                "operationId": "auth.session.logoutAll_45",
+                "operationId": "auth.session.logoutAll_46",
                 "summary": "Revokes every token of this user (all devices)",
                 "tags": [
                     "Patient app: Session"
@@ -9845,6 +9881,60 @@
     },
     "components": {
         "schemas": {
+            "ActivateCardRequest": {
+                "type": "object",
+                "properties": {
+                    "serial": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 64
+                    },
+                    "code": {
+                        "type": "string",
+                        "maxLength": 128
+                    },
+                    "method": {
+                        "type": "string",
+                        "enum": [
+                            "qr",
+                            "manual"
+                        ]
+                    },
+                    "device_id": {
+                        "type": "string",
+                        "maxLength": 191
+                    },
+                    "platform": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "android",
+                            "ios",
+                            null
+                        ]
+                    },
+                    "course_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "minItems": 1,
+                        "maxItems": 50,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "code",
+                    "method",
+                    "device_id",
+                    "course_ids"
+                ],
+                "title": "ActivateCardRequest"
+            },
             "CardTier": {
                 "type": "object",
                 "properties": {
@@ -9899,6 +9989,53 @@
                     "updated_at"
                 ],
                 "description": "PUT /admin/tiers/{tier} also returns `university`"
+            },
+            "CheckCardRequest": {
+                "type": "object",
+                "description": "A scanned or typed card. Request classes, not inline rules, because two endpoints share them.",
+                "properties": {
+                    "serial": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A typed card needs its secret code only; the QR holds both.",
+                        "maxLength": 64
+                    },
+                    "code": {
+                        "type": "string",
+                        "maxLength": 128
+                    },
+                    "method": {
+                        "type": "string",
+                        "enum": [
+                            "qr",
+                            "manual"
+                        ]
+                    },
+                    "device_id": {
+                        "type": "string",
+                        "maxLength": 191
+                    },
+                    "platform": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Optional, for the admin activation log. Lower-cased before validation.",
+                        "enum": [
+                            "android",
+                            "ios",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "code",
+                    "method",
+                    "device_id"
+                ],
+                "title": "CheckCardRequest"
             },
             "Course": {
                 "type": "object",
@@ -14593,10 +14730,12 @@
                     "BATCH_NOT_DELIVERED",
                     "CODE_INVALID",
                     "EXPIRED",
+                    "FREE_COURSE_FIRST",
                     "MANUAL_ENTRY_BLOCKED",
                     "NOT_VERIFIED",
                     "PAUSED_UNIVERSITY",
                     "RATE_LIMITED",
+                    "TOO_MANY_COURSES",
                     "UNIVERSITY_WRONG",
                     "USED_ALREADY",
                     "account_disabled",
@@ -14618,6 +14757,7 @@
                     "contact_not_needed",
                     "course_already_chosen",
                     "course_already_held",
+                    "course_count_mismatch",
                     "course_count_too_high",
                     "course_in_use",
                     "course_inactive",
@@ -14633,6 +14773,7 @@
                     "export_expired",
                     "export_format_not_supported",
                     "forbidden",
+                    "free_course_in_card",
                     "free_course_locked",
                     "http_error",
                     "https_required",
@@ -14714,10 +14855,12 @@
                     "BATCH_NOT_DELIVERED": "هذه البطاقة غير جاهزة للتفعيل بعد.",
                     "CODE_INVALID": "رقم البطاقة أو الرمز غير صحيح.",
                     "EXPIRED": "انتهت مهلة تفعيل هذه البطاقة.",
+                    "FREE_COURSE_FIRST": "اختر مادتك المجانية أولاً، ثم افتح باقي المواد ببطاقة.",
                     "MANUAL_ENTRY_BLOCKED": "تم إيقاف الإدخال اليدوي لهذه البطاقة مؤقتاً. يرجى مسح رمز QR الموجود تحت طبقة الخدش.",
                     "NOT_VERIFIED": "يجب توثيق حسابك قبل تفعيل أي بطاقة.",
                     "PAUSED_UNIVERSITY": "التفعيل متوقف حالياً في جامعتك.",
                     "RATE_LIMITED": "محاولات خاطئة كثيرة. يرجى المحاولة بعد 15 دقيقة.",
+                    "TOO_MANY_COURSES": "عدد مواد هذه البطاقة أكبر من المواد المتبقية لك. لم تُستهلك البطاقة وما زالت صالحة.",
                     "UNIVERSITY_WRONG": "هذه البطاقة مخصصة لجامعة أخرى.",
                     "USED_ALREADY": "تم استخدام هذه البطاقة من قبل.",
                     "account_disabled": "تم إيقاف هذا الحساب.",
@@ -14739,6 +14882,7 @@
                     "contact_not_needed": "لم يعد هذا التواصل لازماً.",
                     "course_already_chosen": "تم اختيار مقرر لهذا الرصيد مسبقاً ولا يمكن تغييره.",
                     "course_already_held": "لدى الطالب رصيد ساري لهذا المقرر.",
+                    "course_count_mismatch": "اختر عدد المواد الذي تفتحه البطاقة: :count.",
                     "course_count_too_high": "عدد المقررات لا يمكن أن يتجاوز عدد مقررات الجامعة (:available).",
                     "course_in_use": "لا يمكن تغيير السنة الدراسية لمقرر مستخدم في رصيد طالب.",
                     "course_inactive": "هذا المقرر غير نشط.",
@@ -14754,6 +14898,7 @@
                     "export_expired": "انتهت صلاحية رابط التنزيل وحُذف الملف.",
                     "export_format_not_supported": "التصدير متاح بصيغة CSV فقط حالياً.",
                     "forbidden": "لا تملك صلاحية تنفيذ هذا الإجراء.",
+                    "free_course_in_card": "مادتك المجانية صارت ضمن بطاقتك، لذلك لا يمكن تغييرها.",
                     "free_course_locked": "نشرت مهمة في مادتك المجانية، لذلك لا يمكن تغييرها هذا الفصل.",
                     "http_error": "تعذّر تنفيذ الطلب.",
                     "https_required": "يجب استخدام اتصال آمن (HTTPS).",

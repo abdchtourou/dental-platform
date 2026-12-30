@@ -695,6 +695,8 @@ export default {
       PAUSED_UNIVERSITY: 'التفعيل موقوف لهذه الجامعة',
       EXPIRED: 'انتهت مهلة التفعيل',
       USED_ALREADY: 'مستخدمة مسبقاً',
+      FREE_COURSE_FIRST: 'لم يختر مادته المجانية بعد',
+      TOO_MANY_COURSES: 'مواد البطاقة أكثر من المواد المتبقية له',
       unknown: 'سبب آخر ({code})',
     },
   },

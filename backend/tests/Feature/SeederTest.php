@@ -91,7 +91,7 @@ class SeederTest extends TestCase
         $this->assertGreaterThan(0, \App\Models\FraudAlert::count());
 
         // Only codes the real services produce (CardActivationService, config/activation.php, config/verifications.php).
-        $failureCodes = ['RATE_LIMITED', 'NOT_VERIFIED', 'MANUAL_ENTRY_BLOCKED', 'CODE_INVALID', 'BATCH_NOT_DELIVERED', 'BATCH_DISABLED', 'UNIVERSITY_WRONG', 'PAUSED_UNIVERSITY', 'EXPIRED', 'USED_ALREADY'];
+        $failureCodes = ['RATE_LIMITED', 'NOT_VERIFIED', 'MANUAL_ENTRY_BLOCKED', 'CODE_INVALID', 'BATCH_NOT_DELIVERED', 'BATCH_DISABLED', 'UNIVERSITY_WRONG', 'PAUSED_UNIVERSITY', 'EXPIRED', 'USED_ALREADY', 'FREE_COURSE_FIRST', 'TOO_MANY_COURSES'];
         foreach (array_keys(trans('activation', [], 'ar')) as $code) {
             $this->assertTrue($code === 'SUCCESS' || in_array($code, $failureCodes, true), "lang/ar/activation.php has an unknown code {$code}");
         }

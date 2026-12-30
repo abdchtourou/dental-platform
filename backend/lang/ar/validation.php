@@ -126,6 +126,8 @@ return [
         'confirm' => 'التأكيد',
         'course_count' => 'عدد المقررات',
         'course_id' => 'المقرر',
+        'course_ids' => 'المواد',
+        'course_ids.*' => 'المادة',
         'current_password' => 'كلمة المرور الحالية',
         'deal_type' => 'نوع الاتفاق',
         'decision' => 'القرار',

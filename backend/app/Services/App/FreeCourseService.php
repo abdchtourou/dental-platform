@@ -29,7 +29,7 @@ class FreeCourseService
                 'course' => $chosen->course->only(['id', 'name']),
             ] : null,
             'can_choose' => $term !== null && $chosen === null && $student->eligibility_status === 'verified',
-            'can_change' => $chosen !== null && ! $chosen->held && ! $chosen->tasks()->exists(),
+            'can_change' => $chosen !== null && $chosen->source === Subscription::SOURCE_FREE && ! $chosen->held && ! $chosen->tasks()->exists(),
         ];
     }
 
@@ -52,6 +52,10 @@ class FreeCourseService
             }
             if ($chosen?->held) {
                 throw AppError::make('subscription_held', 422);
+            }
+            // A card that covers the whole year took the free course in (CardActivationService).
+            if ($chosen && $chosen->source !== Subscription::SOURCE_FREE) {
+                throw AppError::make('free_course_in_card', 409);
             }
             if ($chosen?->tasks()->exists()) {
                 throw AppError::make('free_course_locked', 409);

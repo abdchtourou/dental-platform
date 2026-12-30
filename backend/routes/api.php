@@ -63,6 +63,7 @@ Route::get('app/v1/universities', [AppUniversityController::class, 'index'])->mi
 Route::prefix('app/v1')->middleware(['auth:student', 'throttle:app'])->whereNumber(['subscription', 'task', 'image', 'booking'])->group(function () {
     Route::get('verification', [AppVerificationController::class, 'show']);
     Route::post('verification', [AppVerificationController::class, 'store'])->middleware('throttle:uploads');
+    Route::post('activations/check', [ActivationController::class, 'check']);
     Route::post('activations', [ActivationController::class, 'store']);
     Route::get('free-course', [FreeCourseController::class, 'show']); // announced before verification
 
