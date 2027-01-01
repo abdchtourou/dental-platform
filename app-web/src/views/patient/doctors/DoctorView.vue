@@ -27,12 +27,13 @@ const route = useRoute()
 const router = useRouter()
 const id = computed(() => Number(route.params.id))
 const doctor = useDoctor(id)
-const { active, blocked, limit } = usePatientBookings()
+const { query: bookings, active, blocked, limit } = usePatientBookings()
 
 const back = computed(() => ({ name: 'patient-doctors', query: lastSearch.value }))
 const gone = computed(() => isApiError(doctor.error.value) && doctor.error.value.status === 404)
 const canBook = computed(() => !active.value && !blocked.value)
 
+// The page waits for the bookings: before they arrive a second booking would look possible.
 const busySheet = ref(false)
 const blockedSheet = ref(false)
 function book(task: DoctorTask) {
@@ -50,7 +51,7 @@ function book(task: DoctorTask) {
     </template>
   </EmptyState>
   <div
-    v-else-if="doctor.data.value"
+    v-else-if="doctor.data.value && !bookings.isLoading.value"
     class="grid items-start gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6"
   >
     <section

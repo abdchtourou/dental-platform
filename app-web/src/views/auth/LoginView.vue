@@ -3,7 +3,7 @@
  * Email and password sign-in for one role, from the URL (frame 01). The frame says «email or phone», but
  * the API accepts the email only.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '@/stores/session'
@@ -33,6 +33,10 @@ const busy = ref(false)
 const formError = ref<string | null>(null)
 const errors = ref<Record<string, string>>({})
 const lockout = useCountdown()
+watch([email, password], () => {
+  errors.value = {}
+  if (!lockout.active.value) formError.value = null
+})
 
 const notice = computed(() => {
   if (route.query.reason === 'expired') return t('auth.sessionExpired')
@@ -59,7 +63,11 @@ async function submit() {
     await session.login(props.role, email.value.trim(), password.value)
     await router.replace(destination())
   } catch (e) {
-    errors.value = fieldErrors(e)
+    // Wrong email or password: said under the password (frame 01.1).
+    errors.value =
+      isApiError(e) && e.code === 'invalid_credentials'
+        ? { password: errorMessage(e) }
+        : fieldErrors(e)
     if (isApiError(e) && e.isRateLimited && e.retryAfter) lockout.start(e.retryAfter)
     formError.value = Object.keys(errors.value).length ? null : errorMessage(e)
   } finally {
@@ -69,11 +77,7 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout
-    :title="`${$t('auth.title')} · ${$t(`auth.subtitle.${role}`)}`"
-    hide-title
-    :pattern="role === 'patient'"
-  >
+  <AuthLayout :title="`${$t('auth.title')} · ${$t(`auth.subtitle.${role}`)}`" hide-title pattern>
     <div v-if="role === 'patient'" class="flex flex-col gap-1.5 text-center">
       <p class="type-label-strong text-primary">{{ $t('auth.patientHello') }}</p>
       <p class="type-supporting text-secondary">{{ $t('auth.patientIntro') }}</p>

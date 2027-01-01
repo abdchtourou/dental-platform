@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The university document and its check (frames 10, 11, 45), with the upload when one is needed. */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { uploadDocument, type DocumentType } from '@/api/student'
 import { isApiError } from '@/api/errors'
@@ -41,6 +41,7 @@ const reason = computed(() => rejectionReason(verification.data.value?.rejection
 const type = ref<DocumentType>('university_card')
 const file = ref<File | null>(null)
 const error = ref<string | null>(null)
+watch(file, () => (error.value = null))
 
 const upload = useMutation({
   mutationFn: (document: File) => uploadDocument(type.value, document),

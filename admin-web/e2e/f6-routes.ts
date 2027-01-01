@@ -40,6 +40,7 @@ export async function appRoutes(request: APIRequestContext): Promise<AppRoute[]>
     { name: 'academic-years', path: '/academic-years' },
     { name: 'terms', path: '/terms' },
     { name: 'batches', path: '/batches' },
+    { name: 'print-cards', path: '/cards/print' },
     { name: 'card-lookup', path: '/cards/lookup' },
     { name: 'offices', path: '/offices' },
     { name: 'verifications', path: '/verifications' },

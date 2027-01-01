@@ -52,7 +52,10 @@ export function useStudentCourses() {
   const pending = computed(
     () =>
       !error.value &&
-      (subscriptions.data.value === undefined || details.value.some((q) => q.data === undefined)),
+      (subscriptions.data.value === undefined ||
+        // Without the finished cases every course would show 0 for a moment.
+        doneBookings.isLoading.value ||
+        details.value.some((q) => q.data === undefined)),
   )
   const fetching = computed(
     () => all.value.some((q) => q.isFetching.value) || details.value.some((q) => q.isFetching),

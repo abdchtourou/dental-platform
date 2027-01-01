@@ -87,7 +87,11 @@ function queueFirst(booking: PatientBooking) {
       />
     </div>
     <NoteBox v-if="turn">{{ $t(`waitlist.notes.${turn.status}`) }}</NoteBox>
-    <NoteBox v-if="items.length || !turn">{{ $t('myBookings.phones') }}</NoteBox>
+    <NoteBox v-if="items.some((b) => b.status === 'pending')">
+      <strong class="font-bold">{{ $t('myBookings.weWrite') }}</strong>
+      {{ $t('myBookings.ifAccepted') }}
+    </NoteBox>
+    <NoteBox v-else-if="items.length || !turn">{{ $t('myBookings.phones') }}</NoteBox>
   </template>
   <template v-if="chosen">
     <CancelSheet

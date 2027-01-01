@@ -1,5 +1,6 @@
 import { api, unwrap } from './client'
 import { deviceId } from '@/lib/deviceId'
+import { shrinkImage } from '@/lib/shrinkImage'
 import type { paths } from './schema'
 
 /** Student API calls. Where openapi.json describes an answer wrongly, the real shape is written here. */
@@ -35,11 +36,17 @@ export type DocumentType = 'university_card' | 'registration_slip'
 /** The server's limits (backend/config/verifications.php), checked before the upload. */
 export const DOCUMENT_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 export const DOCUMENT_MAX_BYTES = 5120 * 1024
+/** Photos are sent no larger than this: still readable, quick on a phone, and under PHP's default 2 MB. */
+const DOCUMENT_PHOTO_SIDE = 2400
+const DOCUMENT_PHOTO_BYTES = 2000 * 1024
 
 export async function uploadDocument(documentType: DocumentType, file: File): Promise<void> {
+  const photo = file.type.startsWith('image/')
+    ? await shrinkImage(file, DOCUMENT_PHOTO_SIDE, DOCUMENT_PHOTO_BYTES)
+    : null
   const form = new FormData()
   form.append('document_type', documentType)
-  form.append('document', file)
+  form.append('document', photo ?? file)
   await unwrap(
     api.POST('/app/v1/verification', {
       body: { document_type: documentType, document: '' },

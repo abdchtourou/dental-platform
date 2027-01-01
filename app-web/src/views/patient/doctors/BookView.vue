@@ -88,7 +88,7 @@ const send = useMutation({
       <span class="grid size-24 place-items-center rounded-full bg-mist text-icon-brand">
         <IconCalendar class="size-10" aria-hidden="true" />
       </span>
-      <h2 class="type-page-title text-heading">{{ $t('book.heading') }}</h2>
+      <h2 class="type-hero-title text-heading md:type-page-title">{{ $t('book.heading') }}</h2>
     </div>
     <div class="grid items-start gap-4 md:grid-cols-2 md:gap-6">
       <div class="flex min-w-0 flex-col gap-4">

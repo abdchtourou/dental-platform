@@ -14,6 +14,7 @@ import { basicsBody, basicsErrors, phoneError, type Basics } from '@/lib/patient
 import type { HeardFrom } from '@/lib/heardFrom'
 import { useCountdown } from '@/composables/useCountdown'
 import { useFormErrors } from '@/composables/useFormErrors'
+import BrandLogo from '@/components/layout/BrandLogo.vue'
 import HeardFromField from '@/components/auth/HeardFromField.vue'
 import BasicsFields from '@/components/patient/BasicsFields.vue'
 import PhoneField from '@/components/patient/PhoneField.vue'
@@ -91,15 +92,18 @@ async function submit() {
 
 <template>
   <main class="flex min-h-dvh flex-col bg-paper sm:items-center sm:px-5 sm:py-10">
+    <div
+      class="flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center bg-surface px-5 pt-[env(safe-area-inset-top)] sm:hidden"
+    >
+      <BrandLogo class="h-9 w-[74.6px]" />
+    </div>
     <form
       ref="formElement"
       class="flex w-full flex-1 flex-col sm:max-w-[720px] sm:flex-none sm:rounded-2xl sm:border sm:border-soft sm:bg-surface sm:shadow-dialog"
       novalidate
       @submit.prevent="submit"
     >
-      <header
-        class="flex items-center gap-2 border-b border-soft px-5 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 sm:px-8 sm:py-4"
-      >
+      <header class="flex items-center gap-2 border-b border-soft px-5 py-2 sm:px-8 sm:py-4">
         <RouterLink
           :to="{ name: 'login', params: { role: 'patient' } }"
           :aria-label="$t('register.back')"

@@ -40,6 +40,8 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: {
         '/api': { target: apiTarget, changeOrigin: true },
+        // Task photos, when the backend runs with APP_URL=/ and so gives them without a host.
+        '/storage': { target: apiTarget, changeOrigin: true },
       },
     },
     preview: {

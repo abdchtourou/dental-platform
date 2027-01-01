@@ -2,7 +2,7 @@
 /**
  * Frame for the pages before sign-in (frame 01): the logo and its line above the content. Phones: right
  * on the paper background, as drawn. From 520 px: inside a white card in the middle of the page.
- * `pattern` adds the shapes at the bottom of the patient's frame on phones. `hideTitle` keeps the title for screen readers only, where the design draws none.
+ * `pattern` adds the shapes under the sign-in form on phones. `hideTitle` keeps the title for screen readers only, where the design draws none.
  */
 import BrandLogo from './BrandLogo.vue'
 import AuthPattern from '@/assets/figma/auth-pattern.svg?component'

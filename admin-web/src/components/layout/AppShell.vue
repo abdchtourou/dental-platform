@@ -38,7 +38,7 @@ async function retryProfile() {
     >
       {{ $t('app.skipToContent') }}
     </a>
-    <SideNav />
+    <SideNav class="print:hidden" />
     <main
       id="main"
       tabindex="-1"

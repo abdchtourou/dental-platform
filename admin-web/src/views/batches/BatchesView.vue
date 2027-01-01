@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useQuery, keepPreviousData } from '@tanstack/vue-query'
+import { Printer } from 'lucide-vue-next'
 import type { BatchFilter, BatchRow } from '@/api/catalog'
 import { batchKeys, listBatches } from '@/api/batches'
 import { useSessionStore } from '@/stores/session'
@@ -111,6 +112,10 @@ const rowKey = (b: BatchRow) => b.id
 <template>
   <PageHeader :title="t('batches.title')" :description="t('batches.description')">
     <template v-if="canCreate" #actions>
+      <AppButton variant="secondary" :to="{ name: 'print-cards' }">
+        <template #icon><Printer :size="18" :stroke-width="1.8" aria-hidden="true" /></template>
+        {{ t('batches.showCards') }}
+      </AppButton>
       <AppButton @click="wizardOpen = true">
         <template #icon><FigmaIcon :icon="IconPlus" class="size-4" /></template>
         {{ t('batches.new') }}

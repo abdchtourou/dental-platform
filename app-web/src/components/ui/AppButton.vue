@@ -25,7 +25,9 @@ const props = withDefaults(
 
 const classes = computed(() => [
   'focus-ring inline-flex shrink-0 items-center justify-center gap-2 border whitespace-nowrap transition-colors',
-  'disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55',
+  // While it works the button keeps its color (frame 01.2).
+  props.loading ? 'cursor-progress' : 'disabled:cursor-not-allowed disabled:opacity-55',
+  'aria-disabled:cursor-not-allowed aria-disabled:opacity-55',
   props.size === 'md'
     ? 'h-12.5 rounded-md px-5 type-button'
     : 'h-11 rounded-xs px-3 type-label-strong',

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig, loadEnv } from 'vite'
@@ -11,6 +12,11 @@ export default defineConfig(({ mode }) => {
   // The dev server forwards /api to the Laravel backend, so the browser only ever talks to one
   // origin and no CORS setup is needed in development.
   const apiTarget = env.VITE_DEV_API_PROXY_TARGET || 'http://127.0.0.1:8000'
+
+  // `npm run dev:phone`: a phone's browser gives the camera to https pages only. The certificate is
+  // made on this computer by scripts/phone-cert.mjs and never committed.
+  const phone = mode === 'phone'
+  const cert = (name: string) => readFileSync(new URL(`./.cert/${name}.pem`, import.meta.url))
 
   return {
     plugins: [
@@ -36,10 +42,14 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      port: 5175,
+      port: phone ? 5176 : 5175,
       strictPort: true,
+      host: phone ? true : undefined,
+      https: phone ? { key: cert('key'), cert: cert('cert') } : undefined,
       proxy: {
         '/api': { target: apiTarget, changeOrigin: true },
+        // Task photos, when the backend runs with APP_URL=/ and so gives them without a host.
+        '/storage': { target: apiTarget, changeOrigin: true },
       },
     },
     preview: {

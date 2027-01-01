@@ -53,11 +53,14 @@ const others = computed(() => {
 
 <template>
   <StateArt
+    small
     :art="ArtSearch"
     :title="$t('waitlist.none.title')"
     :body="canWait ? $t('waitlist.none.body') : undefined"
   >
-    <AppButton v-if="canWait" size="sm" @click="ask">{{ $t('waitlist.none.action') }}</AppButton>
+    <AppButton v-if="canWait" size="sm" class="w-full md:w-auto" @click="ask">
+      {{ $t('waitlist.none.action') }}
+    </AppButton>
   </StateArt>
   <section v-if="others.length" class="flex flex-col gap-3" aria-labelledby="other-seats">
     <h2 id="other-seats" class="type-label-strong text-secondary">{{ $t('waitlist.others') }}</h2>

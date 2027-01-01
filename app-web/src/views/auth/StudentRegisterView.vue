@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
  * Student sign-up (frames 02, 03). Two calls: the account, then its document. If only the second fails
- * the account exists, so the student goes on to the home page, which asks for the document again.
+ * the account exists, so the student goes on to the documents page to send it again.
  * Not in the frames but needed by the API: the password and the kind of document.
  */
 import type { HeardFrom } from '@/lib/heardFrom'
-import { computed, nextTick, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import { useSessionStore } from '@/stores/session'
@@ -21,7 +21,10 @@ import { t } from '@/i18n'
 import { toLatinDigits } from '@/lib/digits'
 import { documentError } from '@/lib/documentFile'
 import { errorMessage, fieldErrors, formatWait } from '@/lib/errorMessage'
+import { phoneError } from '@/lib/patientProfile'
 import { useCountdown } from '@/composables/useCountdown'
+import { useFormErrors } from '@/composables/useFormErrors'
+import BrandLogo from '@/components/layout/BrandLogo.vue'
 import FormField from '@/components/ui/FormField.vue'
 import TextInput from '@/components/ui/TextInput.vue'
 import SelectInput from '@/components/ui/SelectInput.vue'
@@ -67,7 +70,8 @@ const documentType = ref<DocumentType>('university_card')
 const file = ref<File | null>(null)
 
 const busy = ref(false)
-const errors = ref<Record<string, string>>({})
+const { errors, show } = useFormErrors(form)
+watch(file, () => delete errors.value.document)
 const formError = ref<string | null>(null)
 const lockout = useCountdown()
 const formElement = ref<HTMLFormElement | null>(null)
@@ -75,7 +79,11 @@ const formElement = ref<HTMLFormElement | null>(null)
 function validate(): Record<string, string> {
   const out: Record<string, string> = {}
   for (const key of Object.keys(form) as (keyof typeof form)[]) {
-    if (!form[key]?.trim()) out[key] = t('register.required')
+    if (!form[key]?.trim()) out[key] = t(`register.required.${key}`)
+  }
+  if (!out.phone) {
+    const incomplete = phoneError(form.phone)
+    if (incomplete) out.phone = incomplete
   }
   if (!out.email && !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
     out.email = t('register.invalidEmail')
@@ -88,11 +96,7 @@ function validate(): Record<string, string> {
   return out
 }
 
-async function showErrors(found: Record<string, string>) {
-  errors.value = found
-  await nextTick()
-  formElement.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
-}
+const showErrors = (found: Record<string, string>) => show(found, formElement.value)
 
 async function submit() {
   formError.value = null
@@ -124,24 +128,28 @@ async function submit() {
   try {
     await uploadDocument(documentType.value, file.value!)
     toast.success(t('register.done'))
+    await router.replace({ name: 'student-home' })
   } catch (e) {
     toast.error(t('register.documentFailed', { reason: errorMessage(e) }))
+    await router.replace({ name: 'student-documents' })
   }
-  await router.replace({ name: 'student-home' })
 }
 </script>
 
 <template>
   <main class="flex min-h-dvh flex-col bg-paper sm:items-center sm:px-5 sm:py-10">
+    <div
+      class="flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center bg-surface px-5 pt-[env(safe-area-inset-top)] sm:hidden"
+    >
+      <BrandLogo class="h-9 w-[74.6px]" />
+    </div>
     <form
       ref="formElement"
       class="flex w-full flex-1 flex-col sm:max-w-[720px] sm:flex-none sm:rounded-2xl sm:border sm:border-soft sm:bg-surface sm:shadow-dialog"
       novalidate
       @submit.prevent="submit"
     >
-      <header
-        class="flex items-center gap-2 border-b border-soft px-5 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 sm:px-8 sm:py-4"
-      >
+      <header class="flex items-center gap-2 border-b border-soft px-5 py-2 sm:px-8 sm:py-4">
         <RouterLink
           :to="{ name: 'login', params: { role: 'student' } }"
           :aria-label="$t('register.back')"

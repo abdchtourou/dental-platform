@@ -57,3 +57,6 @@ docs/screenshots/**/private-*
 
 # Scratch backend storage for e2e (card secrets, export CSVs, logs)
 /.e2e-backend-storage/
+
+# Local https certificate for testing on a phone (npm run dev:phone)
+/.cert/

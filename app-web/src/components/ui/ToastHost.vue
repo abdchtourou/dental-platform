@@ -34,7 +34,7 @@ const toneClass: Record<ToastTone, string> = {
         :key="toast.id"
         :role="toast.tone === 'err' ? 'alert' : undefined"
         :class="[
-          'pointer-events-auto flex items-start gap-2.5 rounded-md px-3.5 py-3 shadow-dialog type-supporting',
+          'pointer-events-auto flex items-center gap-2.5 rounded-md px-3.5 py-3 shadow-dialog type-supporting',
           toneClass[toast.tone],
         ]"
       >

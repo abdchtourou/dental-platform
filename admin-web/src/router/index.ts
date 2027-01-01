@@ -73,6 +73,13 @@ const routes: RouteRecordRaw[] = [
     meta: { permission: 'read', titleKey: 'nav.batches' },
   },
   {
+    path: '/cards/print',
+    name: 'print-cards',
+    component: () => import('@/views/cards/PrintCardsView.vue'),
+    // Whoever may export the file may open it.
+    meta: { permission: 'batches.create', titleKey: 'printCards.title', nav: 'batches' },
+  },
+  {
     path: '/cards/lookup',
     name: 'card-lookup',
     component: () => import('@/views/cards/CardLookupView.vue'),

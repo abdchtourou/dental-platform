@@ -5,6 +5,8 @@
  * with aria-describedby; the slot receives `id`, `describedBy` and `invalid` to wire the control.
  */
 import { computed, useId } from 'vue'
+import FigmaIcon from './FigmaIcon.vue'
+import IconWarn from '@/assets/figma/note-warn.svg?component'
 
 const props = defineProps<{
   label: string
@@ -31,6 +33,14 @@ const describedBy = computed(
     </label>
     <slot :id="id" :described-by="describedBy" :invalid="!!error" />
     <p v-if="hint" :id="hintId" class="type-meta text-muted">{{ hint }}</p>
-    <p v-if="error" :id="errorId" class="type-meta text-error" role="alert">{{ error }}</p>
+    <p
+      v-if="error"
+      :id="errorId"
+      class="flex items-start gap-1.5 type-meta text-error"
+      role="alert"
+    >
+      <FigmaIcon :icon="IconWarn" class="mt-0.5 size-3.5" />
+      <span class="min-w-0">{{ error }}</span>
+    </p>
   </div>
 </template>

@@ -17,12 +17,14 @@ import { NOTE_MAX, basicsBody, basicsErrors, profileWith } from '@/lib/patientPr
 import { t } from '@/i18n'
 import ActionBar from '@/components/ui/ActionBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import FigmaIcon from '@/components/ui/FigmaIcon.vue'
 import FormField from '@/components/ui/FormField.vue'
 import NoteBox from '@/components/ui/NoteBox.vue'
 import OptionTile from '@/components/ui/OptionTile.vue'
 import TextInput from '@/components/ui/TextInput.vue'
 import TopBar from '@/components/ui/TopBar.vue'
 import BasicsFields from '@/components/patient/BasicsFields.vue'
+import IconWarn from '@/assets/figma/note-warn.svg?component'
 import { keepDraft, takeDraft, type MedicalFileForm } from './medicalFileDraft'
 
 const router = useRouter()
@@ -173,8 +175,14 @@ const ready = computed(() => conditions.data.value !== undefined)
         >
           {{ $t('patientFile.readPolicy') }}
         </RouterLink>
-        <p v-if="errors.consent" id="consent-error" class="mt-1 type-meta text-error" role="alert">
-          {{ errors.consent }}
+        <p
+          v-if="errors.consent"
+          id="consent-error"
+          class="ms-8 mt-1 flex items-start gap-1.5 type-meta text-error"
+          role="alert"
+        >
+          <FigmaIcon :icon="IconWarn" class="mt-0.5 size-3.5" />
+          <span class="min-w-0">{{ errors.consent }}</span>
         </p>
       </div>
       <NoteBox v-if="formError" tone="err" live>{{ formError }}</NoteBox>
